@@ -394,7 +394,7 @@ async def submit_override(token: str, feature: str, override_data: Dict[str, Any
         db_item["vendors"] = [new_vendor]
         db_item["method"] = override_data.get("method", "get")
         
-        for k in ["scale", "unit", "description", "oid_state", "oid_label", "filter"]:
+        for k in ["scale", "scale_port", "unit", "description", "oid_state", "oid_label", "filter"]:
             if k in override_data and override_data[k] is not None:
                 if k == "oid_label" or k == "oid_state":
                     db_item[k] = normalize(override_data[k])

@@ -528,6 +528,7 @@
           "share_with_community": "Deel dit met de community",
           "back_to_menu": "Teruggaan (wijzigingen weggooien)",
           "scale": "Schaal",
+          "scale_port": "Vermogensschaal per poort (1000 voor mW, 1 voor W)",
           "oid_port_admin": "PoE-poortbeheer inschakelen OID (optioneel)",
           "oid_port_priority": "PoE-poortstroomprioriteit OID (optioneel)"
         }

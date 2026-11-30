@@ -17,6 +17,7 @@ class PoEPowerSensor(CoordinatorEntity, SensorEntity):
     _attr_native_unit_of_measurement = "W"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_has_entity_name = True
+    _attr_suggested_display_precision = 1
 
     def __init__(self, coordinator, entry, if_index: int, device_info: DeviceInfo, host_label: str):
         super().__init__(coordinator)

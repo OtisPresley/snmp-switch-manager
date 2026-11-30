@@ -529,7 +529,8 @@
           "attestation": "我確認已測試並驗證這些 OID 如預期正常運作。",
           "share_with_community": "與社群分享此項",
           "back_to_menu": "返回（放棄變更）",
-          "scale": "縮放因子"
+          "scale": "縮放因子",
+          "scale_port": "連接埠功率縮放因子 (mW 為 1000，W 為 1)"
         }
       },
       "override_device_info": {

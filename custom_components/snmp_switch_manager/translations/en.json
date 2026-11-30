@@ -609,7 +609,8 @@
           "attestation": "I attest that I have tested and verified that these OIDs work as expected.",
           "share_with_community": "Share this with the community",
           "back_to_menu": "Go back (discard changes)",
-          "scale": "Scale"
+          "scale": "Scale",
+          "scale_port": "Per-port power scale (1000 for mW, 1 for W)"
         }
       },
       "override_device_info": {

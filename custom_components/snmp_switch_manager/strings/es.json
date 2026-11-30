@@ -528,6 +528,7 @@
           "share_with_community": "Compartir con la comunidad",
           "back_to_menu": "Volver (descartar cambios)",
           "scale": "Escala",
+          "scale_port": "Escala de potencia por puerto (1000 para mW, 1 para W)",
           "oid_port_admin": "OID de habilitación de administración de puerto PoE (opcional)",
           "oid_port_priority": "OID de prioridad de energía del puerto PoE (opcional)"
         }

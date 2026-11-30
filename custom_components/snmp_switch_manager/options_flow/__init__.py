@@ -163,6 +163,7 @@ class OptionsFlowHandler(
             defaults["oid_port_priority"] = existing.get("oid_port_priority", first_db.get("oid_port_priority", ""))
             defaults["description"] = existing.get("description", first_db.get("description", ""))
             defaults["scale"] = existing.get("scale", first_db.get("scale", 1.0))
+            defaults["scale_port"] = existing.get("scale_port", first_db.get("scale_port", 1000.0))
         elif feature == "lldp":
             defaults["oid_rem_sys_name"] = existing.get("oid_rem_sys_name", first_db.get("oid_rem_sys_name", ""))
             defaults["oid_cdp_sys_name"] = existing.get("oid_cdp_sys_name", first_db.get("oid_cdp_sys_name", ""))

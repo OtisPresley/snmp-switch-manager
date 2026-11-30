@@ -528,6 +528,7 @@
           "share_with_community": "Udostępnij to społeczności",
           "back_to_menu": "Wstecz (odrzuć zmiany)",
           "scale": "Skala",
+          "scale_port": "Skala mocy portu (1000 dla mW, 1 dla W)",
           "oid_port_admin": "OID włączania PoE na porcie (opcjonalnie)",
           "oid_port_priority": "OID priorytetu zasilania portu PoE (opcjonalnie)"
         }
