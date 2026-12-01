@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
@@ -200,6 +201,16 @@ class OverridesPowerMixin:
                 errors["scale"] = "invalid_float"
                 scale = 1.0
 
+            scale_port_str = str(user_input.get("scale_port", "1000.0")).strip()
+
+            try:
+                scale_port = float(scale_port_str)
+                if not math.isfinite(scale_port) or scale_port <= 0:
+                    raise ValueError
+            except ValueError:
+                errors["scale_port"] = "invalid_float"
+                scale_port = 1000.0
+
             if not oid_budget and not oid_used and not oid_port_power and not oid_port_admin and not oid_port_priority:
                 overrides = dict(self._options.get(CONF_FEATURE_OVERRIDES, {}) or {})
                 overrides.pop("poe", None)
@@ -251,6 +262,7 @@ class OverridesPowerMixin:
                     "method": method,
                     "description": description,
                     "scale": scale,
+                    "scale_port": scale_port,
                 }
                 if oid_budget:
                     overrides["poe"]["oid_budget"] = _normalize_oid(oid_budget)
@@ -281,6 +293,7 @@ class OverridesPowerMixin:
             method = defaults.get("method", "get")
             description = defaults.get("description", "")
             scale_str = str(defaults.get("scale", 1.0))
+            scale_port_str = str(defaults.get("scale_port", 1000.0))
             attestation = False
             share_with_community = False
 
@@ -309,6 +322,7 @@ class OverridesPowerMixin:
                 ),
                 vol.Optional("description"): str,
                 vol.Optional("scale"): str,
+                vol.Optional("scale_port"): str,
                 vol.Optional("attestation"): cv.boolean,
                 vol.Optional("share_with_community"): cv.boolean,
                 vol.Optional("back_to_menu", default=False): cv.boolean,
@@ -329,6 +343,7 @@ class OverridesPowerMixin:
                     "method": method,
                     "description": description,
                     "scale": scale_str,
+                    "scale_port": scale_port_str,
                     "attestation": attestation,
                     "share_with_community": share_with_community,
                 }

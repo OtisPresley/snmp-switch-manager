@@ -163,6 +163,7 @@ class OptionsFlowHandler(
             defaults["oid_port_priority"] = existing.get("oid_port_priority", first_db.get("oid_port_priority", ""))
             defaults["description"] = existing.get("description", first_db.get("description", ""))
             defaults["scale"] = existing.get("scale", first_db.get("scale", 1.0))
+            defaults["scale_port"] = existing.get("scale_port", first_db.get("scale_port", 1000.0))
         elif feature == "lldp":
             defaults["oid_rem_sys_name"] = existing.get("oid_rem_sys_name", first_db.get("oid_rem_sys_name", ""))
             defaults["oid_cdp_sys_name"] = existing.get("oid_cdp_sys_name", first_db.get("oid_cdp_sys_name", ""))
@@ -511,15 +512,11 @@ class OptionsFlowHandler(
             errors=errors,
         )
 
-    def async_show_form(
+    def _get_description_placeholders(
         self,
-        step_id: str | None = None,
-        data_schema: vol.Schema | None = None,
-        errors: dict[str, str] | None = None,
         description_placeholders: dict[str, str] | None = None,
-        last_step: bool | None = None,
-    ) -> FlowResult:
-        """Override to inject GITHUB URLs as placeholders for hassfest validation."""
+    ) -> dict[str, str]:
+        """Inject GitHub URLs as placeholders for hassfest validation."""
         placeholders = {
             "bandwidth_guide_url": "https://github.com/OtisPresley/snmp-switch-manager/wiki/Integration-Configuration#3-bandwidth-sensors",
             "connection_guide_url": "https://github.com/OtisPresley/snmp-switch-manager/wiki/Integration-Configuration#1-connection--name",
@@ -537,11 +534,39 @@ class OptionsFlowHandler(
         for k, v in placeholders.items():
             if k not in description_placeholders:
                 description_placeholders[k] = v
+
+        return description_placeholders
+
+    def async_show_form(
+        self,
+        step_id: str | None = None,
+        data_schema: vol.Schema | None = None,
+        errors: dict[str, str] | None = None,
+        description_placeholders: dict[str, str] | None = None,
+        last_step: bool | None = None,
+    ) -> FlowResult:
+        """Show a form with the required documentation placeholders."""
         return super().async_show_form(
             step_id=step_id,
             data_schema=data_schema,
             errors=errors,
-            description_placeholders=description_placeholders,
+            description_placeholders=self._get_description_placeholders(
+                description_placeholders
+            ),
             last_step=last_step,
+        )
+
+    def async_show_menu(
+        self,
+        *,
+        description_placeholders: dict[str, str] | None = None,
+        **kwargs,
+    ) -> FlowResult:
+        """Show a menu with the required documentation placeholders."""
+        return super().async_show_menu(
+            description_placeholders=self._get_description_placeholders(
+                description_placeholders
+            ),
+            **kwargs,
         )
 

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Dict
 import asyncio
 import time
 import logging
+import math
 
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
@@ -23,13 +24,27 @@ from ..helpers import _parse_numeric
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def _parse_power(val) -> float | None:
+    """Parse an SNMP power measurement without losing decimal precision."""
+    try:
+        value = float(val)
+    except (TypeError, ValueError, OverflowError):
+        try:
+            value = float(str(val))
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+    return value if math.isfinite(value) else None
+
+
 def _extract_floats(rows) -> list[float]:
     """Collect non-negative numeric values from SNMP walk rows."""
     result = []
     for _, val in rows:
-        n = _parse_numeric(val)
-        if n is not None and float(n) >= 0:
-            result.append(float(n))
+        n = _parse_power(val)
+        if n is not None and n >= 0:
+            result.append(n)
     return result
 
 
@@ -170,12 +185,27 @@ async def poll_poe(client: "SwitchSnmpClient") -> None:
     # Per-port PoE power (mW)
     poe_power_mw: Dict[int, float] = {}
 
+    scale_port_private = _parse_power(
+        (dell_item or {}).get("scale_port", 1000.0)
+    )
+    scale_port_standard = _parse_power(
+        (standard_item or {}).get("scale_port", 1000.0)
+    )
+
+    if scale_port_private is None or scale_port_private <= 0:
+        scale_port_private = 1000.0
+
+    if scale_port_standard is None or scale_port_standard <= 0:
+        scale_port_standard = 1000.0
+
     # A) Dell Private MIB
     try:
         for oid, val in dell_poe_rows:
-            mw = _parse_numeric(val)
-            if mw is not None:
-                poe_power_mw[_oid_last_idx(oid)] = float(mw)
+            power = _parse_power(val)
+            if power is not None:
+                poe_power_mw[_oid_last_idx(oid)] = (
+                    power * 1000.0 / scale_port_private
+                )
     except Exception:
         pass
 
@@ -186,9 +216,11 @@ async def poll_poe(client: "SwitchSnmpClient") -> None:
             port_idx = _oid_last_idx(oid)
             target_idx = ifindex_map.get(port_idx, port_idx)
             if target_idx not in poe_power_mw:
-                mw = _parse_numeric(val)
-                if mw is not None:
-                    poe_power_mw[target_idx] = float(mw)
+                power = _parse_power(val)
+                if power is not None:
+                    poe_power_mw[target_idx] = (
+                        power * 1000.0 / scale_port_standard
+                    )
     except Exception:
         pass
 

@@ -528,6 +528,7 @@
           "share_with_community": "Condividi con la community",
           "back_to_menu": "Torna indietro (annulla modifiche)",
           "scale": "Scala",
+          "scale_port": "Scalapotenza per porta (1000 per mW, 1 per W)",
           "oid_port_admin": "OID di abilitazione dell'amministratore della porta PoE (opzionale)",
           "oid_port_priority": "OID di priorità di alimentazione della porta PoE (opzionale)"
         }
