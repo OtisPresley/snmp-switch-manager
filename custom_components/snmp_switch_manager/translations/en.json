@@ -328,7 +328,7 @@
         "title": "PR Status"
       },
       "device_options": {
-        "description": "Manage per-device overrides and advanced settings.",
+        "description": "Manage per-device overrides and advanced settings.\n\n*Companion integration: [SNMP Network Manager]({network_manager_url}) for multi-switch topology maps & device correlation.*",
         "menu_options": {
           "bandwidth_sensors": "Bandwidth Sensors",
           "connection_and_naming_overrides": "Connection & Name",

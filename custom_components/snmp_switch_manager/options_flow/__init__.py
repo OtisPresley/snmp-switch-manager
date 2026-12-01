@@ -526,6 +526,7 @@ class OptionsFlowHandler(
             "interfaces_guide_url": "https://github.com/OtisPresley/snmp-switch-manager/wiki/Integration-Configuration#2-manage-interfaces",
             "naming_guide_url": "https://github.com/OtisPresley/snmp-switch-manager/wiki/Integration-Configuration#interface-name-rules",
             "ip_guide_url": "https://github.com/OtisPresley/snmp-switch-manager/wiki/Integration-Configuration#interface-ip-display",
+            "network_manager_url": "https://github.com/OtisPresley/snmp-network-manager",
         }
         if description_placeholders is None:
             description_placeholders = {}

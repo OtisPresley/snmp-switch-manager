@@ -1319,6 +1319,10 @@ ${c.view === "panel" ? `
               </div>
             </details>
 
+            <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--divider-color, rgba(255,255,255,0.1)); font-size: 12px; color: var(--secondary-text-color); text-align: center;">
+              Companion integration: <a href="https://github.com/OtisPresley/snmp-network-manager" target="_blank" rel="noopener noreferrer" style="color: var(--primary-color); text-decoration: none;">SNMP Network Manager</a> (full-network topology map)
+            </div>
+
           </div>
         `;
 
