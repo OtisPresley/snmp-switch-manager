@@ -10,6 +10,10 @@
 
 SNMP Switch Manager discovers and monitors SNMP-enabled managed switches and network devices, exposing each port to **Home Assistant** with live administrative control, operational status, descriptions, VLAN identification, and active power management. 
 
+> [!TIP]
+> **Looking for a Full-Network Topology Map?**  
+> Check out the companion integration **[SNMP Network Manager](https://github.com/OtisPresley/snmp-network-manager)**! It builds an interactive **multi-switch LLDP/CDP/FDB/ARP topology map**, correlates client devices across switches and access points, and pairs directly with your SNMP Switch Manager devices.
+
 ---
 
 ## 📖 Table of Contents

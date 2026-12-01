@@ -75,6 +75,123 @@ from .info import SimpleTextSensor, DeviceInformationSensor
 _LOGGER = logging.getLogger(__name__)
 
 
+def _select_sensor_if_indexes(
+    iftable: dict,
+    client: SwitchSnmpClient,
+    entry,
+    *,
+    include_keys: tuple[str, str, str],
+    exclude_keys: tuple[str, str, str],
+) -> list[int]:
+    """Return filtered ifIndexes matching standard interface rules and feature include/exclude rules."""
+    ip_index = client.cache.get("ipIndex", {}) or {}
+    ip_mask = client.cache.get("ipMask", {}) or {}
+    disabled_vendor_filter_ids = set(entry.options.get("disabled_vendor_filter_rule_ids", []) or [])
+
+    vendor = client.cache.get("vendor", "Unknown")
+    manufacturer = client.cache.get("manufacturer") or ""
+    sys_descr = client.cache.get("sysDescr") or ""
+    db_filters = client._database if hasattr(client, "_database") else None
+
+    ip_by_ifindex: dict[int, str] = {}
+    for ip, idx in ip_index.items():
+        try:
+            ip_by_ifindex[int(idx)] = ip
+        except Exception:
+            pass
+
+    def _ip_for_index(if_index: int) -> str | None:
+        ip = ip_by_ifindex.get(int(if_index))
+        if not ip:
+            return None
+        mask = str(ip_mask.get(ip) or "")
+        if mask:
+            try:
+                parts = [int(p) for p in mask.split(".") if p.isdigit()]
+                if len(parts) == 4:
+                    bits = sum(bin(p).count("1") for p in parts)
+                    return f"{ip}/{bits}"
+            except Exception:
+                pass
+        return str(ip)
+
+    allowed_if_indexes: set[int] = set()
+    for idx_i, row in (iftable or {}).items():
+        try:
+            idx_i = int(idx_i)
+        except Exception:
+            continue
+
+        raw_name = str(row.get("name") or row.get("descr") or f"if{idx_i}").strip()
+        alias = str(row.get("alias") or "")
+        if not raw_name:
+            continue
+
+        lower = raw_name.lower()
+        ip_str = _ip_for_index(idx_i)
+
+        is_port_channel = (
+            lower.startswith("po")
+            or lower.startswith("port-channel")
+            or lower.startswith("link aggregate")
+        )
+        if is_port_channel and not (ip_str or alias):
+            keep_empty = False
+            vendor_info = client._get_vendor_info() if hasattr(client, "_get_vendor_info") else {}
+            kw = vendor_info.get("keep_empty_port_channels_if_keyword")
+            if kw and (
+                kw.lower() in manufacturer.lower()
+                or kw.lower() in sys_descr.lower()
+            ):
+                keep_empty = True
+            if not keep_empty:
+                continue
+
+        include, _ = check_interface_filter_rules(
+            normalized_name=lower,
+            raw_name=raw_name,
+            admin=row.get("admin"),
+            oper=row.get("oper"),
+            has_ip=bool(ip_str),
+            vendor=vendor,
+            manufacturer=manufacturer,
+            sys_descr=sys_descr,
+            disabled_vendor_filter_ids=disabled_vendor_filter_ids,
+            classification_db=db_filters,
+        )
+        if include:
+            allowed_if_indexes.add(idx_i)
+
+    inc_s = clean_rule_list(entry.options, include_keys[0])
+    inc_c = clean_rule_list(entry.options, include_keys[1])
+    inc_e = clean_rule_list(entry.options, include_keys[2])
+    exc_s = clean_rule_list(entry.options, exclude_keys[0])
+    exc_c = clean_rule_list(entry.options, exclude_keys[1])
+    exc_e = clean_rule_list(entry.options, exclude_keys[2])
+    has_includes = bool(inc_s or inc_c or inc_e)
+
+    selected: list[int] = []
+    for if_index, row in (iftable or {}).items():
+        try:
+            idx_i = int(if_index)
+        except Exception:
+            continue
+        if idx_i not in allowed_if_indexes:
+            continue
+
+        raw_name = str(row.get("name") or "").strip()
+        if not raw_name:
+            continue
+        nl = raw_name.lower()
+        if has_includes and not matches_interface_rules(nl, inc_s, inc_c, inc_e):
+            continue
+        if matches_interface_rules(nl, exc_s, exc_c, exc_e):
+            continue
+
+        selected.append(idx_i)
+    return selected
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     runtime = entry.runtime_data
     client: SwitchSnmpClient = runtime.client
@@ -135,126 +252,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     if bw_entities_enabled:
         iftable = coordinator.data.get("ifTable", {}) or {}
-        allowed_if_indexes: set[int] = set()
-
-        ip_index = client.cache.get("ipIndex", {}) or {}
-        ip_mask = client.cache.get("ipMask", {}) or {}
-        disabled_vendor_filter_ids = set(entry.options.get("disabled_vendor_filter_rule_ids", []) or [])
-
-        vendor = client.cache.get("vendor", "Unknown")
-        manufacturer = client.cache.get("manufacturer") or ""
-        sys_descr = client.cache.get("sysDescr") or ""
-        db_filters = client._database if hasattr(client, "_database") else None
-
-        ip_by_ifindex = {}
-        for ip, idx in ip_index.items():
-            try:
-                ip_by_ifindex[int(idx)] = ip
-            except Exception:
-                pass
-
-        def _ip_for_index(if_index: int) -> str | None:
-            ip = ip_by_ifindex.get(int(if_index))
-            if not ip:
-                return None
-            mask = str(ip_mask.get(ip) or "")
-            if mask:
-                try:
-                    parts = [int(p) for p in mask.split(".") if p.isdigit()]
-                    if len(parts) == 4:
-                        bits = sum(bin(p).count("1") for p in parts)
-                        return f"{ip}/{bits}"
-                except Exception:
-                    pass
-            return str(ip)
-
-        for idx_i, row in (iftable or {}).items():
-            try:
-                idx_i = int(idx_i)
-            except Exception:
-                continue
-
-            raw_name = str(row.get("name") or row.get("descr") or f"if{idx_i}").strip()
-            alias = str(row.get("alias") or "")
-            if not raw_name:
-                continue
-
-            lower = raw_name.lower()
-            ip_str = _ip_for_index(idx_i)
-
-            is_port_channel = lower.startswith("po") or lower.startswith("port-channel") or lower.startswith("link aggregate")
-            if is_port_channel and not (ip_str or alias):
-                keep_empty = False
-                vendor_info = client._get_vendor_info() if hasattr(client, "_get_vendor_info") else {}
-                kw = vendor_info.get("keep_empty_port_channels_if_keyword")
-                if kw and (kw.lower() in (manufacturer or "").lower() or kw.lower() in (sys_descr or "").lower()):
-                    keep_empty = True
-                if not keep_empty:
-                    continue
-
-            admin = row.get("admin")
-            oper = row.get("oper")
-            has_ip = bool(ip_str)
-
-            include, _ = check_interface_filter_rules(
-                normalized_name=lower,
-                raw_name=raw_name,
-                admin=admin,
-                oper=oper,
-                has_ip=has_ip,
-                vendor=vendor,
-                manufacturer=manufacturer,
-                sys_descr=sys_descr,
-                disabled_vendor_filter_ids=disabled_vendor_filter_ids,
-                classification_db=db_filters,
-            )
-
-            if include:
-                allowed_if_indexes.add(idx_i)
-
-        def _clean_list(key: str) -> tuple[str, ...]:
-            return tuple(str(s).strip().lower() for s in (entry.options.get(key, []) or []) if str(s).strip())
-
-        include_starts = _clean_list(CONF_BW_INCLUDE_STARTS_WITH)
-        include_contains = _clean_list(CONF_BW_INCLUDE_CONTAINS)
-        include_ends = _clean_list(CONF_BW_INCLUDE_ENDS_WITH)
-        exclude_starts = _clean_list(CONF_BW_EXCLUDE_STARTS_WITH)
-        exclude_contains = _clean_list(CONF_BW_EXCLUDE_CONTAINS)
-        exclude_ends = _clean_list(CONF_BW_EXCLUDE_ENDS_WITH)
-
-        def _matches_any(name_l: str, starts: tuple[str, ...], contains: tuple[str, ...], ends: tuple[str, ...]) -> bool:
-            if starts and name_l.startswith(starts):
-                return True
-            if ends and name_l.endswith(ends):
-                return True
-            if contains:
-                for x in contains:
-                    if x in name_l:
-                        return True
-            return False
-
-        selected_indexes: list[int] = []
-        for if_index, row in iftable.items():
-            try:
-                idx_i = int(if_index)
-            except Exception:
-                continue
-            if idx_i not in allowed_if_indexes:
-                continue
-
-            raw_name = str(row.get("name") or "").strip()
-            if not raw_name:
-                continue
-            nl = raw_name.lower()
-            include_hit = _matches_any(nl, include_starts, include_contains, include_ends)
-            exclude_hit = _matches_any(nl, exclude_starts, exclude_contains, exclude_ends)
-
-            if (include_starts or include_contains or include_ends) and not include_hit:
-                continue
-            if exclude_hit:
-                continue
-
-            selected_indexes.append(idx_i)
+        selected_indexes = _select_sensor_if_indexes(
+            iftable,
+            client,
+            entry,
+            include_keys=(CONF_BW_INCLUDE_STARTS_WITH, CONF_BW_INCLUDE_CONTAINS, CONF_BW_INCLUDE_ENDS_WITH),
+            exclude_keys=(CONF_BW_EXCLUDE_STARTS_WITH, CONF_BW_EXCLUDE_CONTAINS, CONF_BW_EXCLUDE_ENDS_WITH),
+        )
 
         for idx_i in selected_indexes:
             base = f"{entry.entry_id}-bw-{idx_i}"
@@ -327,61 +331,27 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     if iferr_entities_enabled:
         iftable = coordinator.data.get("ifTable", {}) or {}
-        ip_index = client.cache.get("ipIndex", {}) or {}
-        disabled_vendor_filter_ids = set(entry.options.get("disabled_vendor_filter_rule_ids", []) or [])
-        vendor = client.cache.get("vendor", "Unknown")
-        manufacturer_str = client.cache.get("manufacturer") or ""
-        sys_descr = client.cache.get("sysDescr") or ""
-        db_filters = client._database if hasattr(client, "_database") else None
-
-        ip_by_ifindex = {}
-        for ip, idx in ip_index.items():
-            try:
-                ip_by_ifindex[int(idx)] = ip
-            except Exception:
-                pass
-
-        err_inc_s = clean_rule_list(entry.options, CONF_IF_ERRORS_INCLUDE_STARTS_WITH)
-        err_inc_c = clean_rule_list(entry.options, CONF_IF_ERRORS_INCLUDE_CONTAINS)
-        err_inc_e = clean_rule_list(entry.options, CONF_IF_ERRORS_INCLUDE_ENDS_WITH)
-        err_exc_s = clean_rule_list(entry.options, CONF_IF_ERRORS_EXCLUDE_STARTS_WITH)
-        err_exc_c = clean_rule_list(entry.options, CONF_IF_ERRORS_EXCLUDE_CONTAINS)
-        err_exc_e = clean_rule_list(entry.options, CONF_IF_ERRORS_EXCLUDE_ENDS_WITH)
-        has_err_inc = bool(err_inc_s or err_inc_c or err_inc_e)
+        selected_iferr_indexes = _select_sensor_if_indexes(
+            iftable,
+            client,
+            entry,
+            include_keys=(
+                CONF_IF_ERRORS_INCLUDE_STARTS_WITH,
+                CONF_IF_ERRORS_INCLUDE_CONTAINS,
+                CONF_IF_ERRORS_INCLUDE_ENDS_WITH,
+            ),
+            exclude_keys=(
+                CONF_IF_ERRORS_EXCLUDE_STARTS_WITH,
+                CONF_IF_ERRORS_EXCLUDE_CONTAINS,
+                CONF_IF_ERRORS_EXCLUDE_ENDS_WITH,
+            ),
+        )
 
         metrics = ["rx_errors", "tx_errors"]
         if iferr_include_discards:
             metrics.extend(["rx_discards", "tx_discards"])
 
-        for if_index, row in iftable.items():
-            try:
-                idx_i = int(if_index)
-            except Exception:
-                continue
-            raw_name = str(row.get("name") or row.get("descr") or f"if{idx_i}").strip()
-            if not raw_name:
-                continue
-            nl = raw_name.lower()
-
-            include_iface, _ = check_interface_filter_rules(
-                normalized_name=nl,
-                raw_name=raw_name,
-                admin=row.get("admin"),
-                oper=row.get("oper"),
-                has_ip=bool(ip_by_ifindex.get(idx_i)),
-                vendor=vendor,
-                manufacturer=manufacturer_str,
-                sys_descr=sys_descr,
-                disabled_vendor_filter_ids=disabled_vendor_filter_ids,
-                classification_db=db_filters,
-            )
-            if not include_iface:
-                continue
-            if has_err_inc and not matches_interface_rules(nl, err_inc_s, err_inc_c, err_inc_e):
-                continue
-            if matches_interface_rules(nl, err_exc_s, err_exc_c, err_exc_e):
-                continue
-
+        for idx_i in selected_iferr_indexes:
             for metric in metrics:
                 iferr_entities.extend(
                     [

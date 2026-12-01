@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - 🔌 **PoE Power Precision & Per-Port Scaling (`features/poe.py`, `sensor/poe.py`, `options_flow/overrides_power.py`)**: Preserve decimal precision when parsing PoE power measurements (`_parse_power`), add configurable `scale_port` (default `1000.0` for mW; `1.0` for switches reporting Watts, also supported in community OID PR submissions and all translations), and set `_attr_suggested_display_precision = 1` on `PoEPowerSensor` ([#111](https://github.com/OtisPresley/snmp-switch-manager/pull/111), thanks `@gianlucagiacometti`).
 - 📘 **Options Menu Documentation Placeholders (`options_flow/__init__.py`)**: Inject documentation guide URL placeholders in `async_show_menu()` as well as `async_show_form()` so menu descriptions render links properly ([#111](https://github.com/OtisPresley/snmp-switch-manager/pull/111)).
+- 🧹 **Interface Error & Discard Filtering (`sensor/__init__.py`)**: Shared the standard interface filtering helper (`_select_sensor_if_indexes`) between Bandwidth and Interface Errors so unused/empty Port-Channel interfaces (e.g. `Po1`–`Po128` without an IP or alias) are skipped identically across both features.
 
 ---
 
