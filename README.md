@@ -203,7 +203,9 @@ data:
 
 If your switch does not display hardware diagnostics (CPU, Memory, Fan, or PoE budgets) correctly, please consider defining OID overrides in the **Device Options** menu and sharing them directly back to the community via the built-in **GitHub Device Flow**!
 
-To report bugs, request features, or ask questions, please visit the **[GitHub Issues page](https://github.com/OtisPresley/snmp-switch-manager/issues)**.
+To report bugs or request features, please visit the **[GitHub Issues page](https://github.com/OtisPresley/snmp-switch-manager/issues)**.
+
+For questions, ideas, and community help, join **[GitHub Discussions](https://github.com/OtisPresley/snmp-switch-manager/discussions)**.
 
 ---
 
