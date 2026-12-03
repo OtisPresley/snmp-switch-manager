@@ -199,20 +199,19 @@ data:
 - **Port Administrative Toggle / Description Updates Fail**: Your SNMP community string or v3 user does not have **write permissions** (`read-write`) on the switch.
 - **Speeds are incorrect or non-standard**: Some switches report non-standard values (e.g. 10Gbps as 1Gbps or 0). You can easily define Custom Name or OID overrides in the integration options.
 
-### Reporting Issues & Contributing
+### Contributing
 
 If your switch does not display hardware diagnostics (CPU, Memory, Fan, or PoE budgets) correctly, please consider defining OID overrides in the **Device Options** menu and sharing them directly back to the community via the built-in **GitHub Device Flow**!
 
-To report bugs or request features, please visit the **[GitHub Issues page](https://github.com/OtisPresley/snmp-switch-manager/issues)**.
-
-For questions, ideas, and community help, join **[GitHub Discussions](https://github.com/OtisPresley/snmp-switch-manager/discussions)**.
-
 ---
 
-## 🛣️ Roadmap & Changelog
+## 💬 Community & Project Links
 
-- Check the **[Roadmap](https://github.com/OtisPresley/snmp-switch-manager/blob/main/ROADMAP.md)** for planned features and architecture updates.
-- Check the **[Changelog](https://github.com/OtisPresley/snmp-switch-manager/blob/main/CHANGELOG.md)** for detailed release notes.
+- 💬 **[GitHub Discussions](https://github.com/OtisPresley/snmp-switch-manager/discussions)**: Ask questions, share ideas, and join community discussions.
+- 🐞 **[GitHub Issues](https://github.com/OtisPresley/snmp-switch-manager/issues)**: Report bugs or request features.
+- 📦 **[Changelog](https://github.com/OtisPresley/snmp-switch-manager/blob/main/CHANGELOG.md)**: Full release notes and version history.
+- 📘 **[GitHub Wiki](https://github.com/OtisPresley/snmp-switch-manager/wiki)**: Complete documentation.
+- 🗺️ **[Roadmap](https://github.com/OtisPresley/snmp-switch-manager/blob/main/ROADMAP.md)**: Planned features and architecture updates.
 
 ---
 
