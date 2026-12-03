@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a bug, error, or unexpected behavior in SNMP Switch Manager.
+labels: ["bug"]
+body:
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant Version
+      placeholder: e.g. 2026.12.0
+    validations:
+      required: true
+
+  - type: input
+    id: integration_version
+    attributes:
+      label: SNMP Switch Manager Version
+      placeholder: e.g. v1.2.3
+    validations:
+      required: true
+
+  - type: input
+    id: switch_model
+    attributes:
+      label: Switch Brand, Model & Firmware
+      placeholder: e.g. Dell N3048EP-ON (OS6 6.8.1.2)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: snmp_version
+    attributes:
+      label: SNMP Version
+      options:
+        - SNMPv2c
+        - SNMPv3
+        - SNMPv1
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and steps to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Home Assistant Logs
+      description: Enable debug logging if possible and paste the relevant output here.
+      render: text
+    validations:
+      required: false
