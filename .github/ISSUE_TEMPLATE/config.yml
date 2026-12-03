@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: General Q&A & Ideas
+    url: https://github.com/OtisPresley/snmp-switch-manager/discussions
+    about: Ask setup questions, share your dashboards, or suggest new features.
