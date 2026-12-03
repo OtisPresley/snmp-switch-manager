@@ -1,0 +1,47 @@
+name: Switch / MIB Compatibility Issue
+description: Report an unsupported switch, missing entities, or MIB/OID errors.
+labels: ["compatibility", "mib"]
+body:
+  - type: input
+    id: switch_model
+    attributes:
+      label: Switch Brand, Model & Firmware
+      placeholder: e.g. Cisco SG300-28 (Firmware 1.4.11.5)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: snmp_version
+    attributes:
+      label: SNMP Version
+      options:
+        - SNMPv2c
+        - SNMPv3
+        - SNMPv1
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What is working vs. not working?
+      description: List which entities or features (e.g., port status, PoE, uptime, system info) are missing or reporting incorrect values.
+    validations:
+      required: true
+
+  - type: textarea
+    id: snmp_data
+    attributes:
+      label: SNMP Walk / MIB Details
+      description: Paste any relevant snmpwalk output, sysObjectID, or vendor MIB details if available.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Home Assistant Debug Logs
+      render: text
+    validations:
+      required: false
