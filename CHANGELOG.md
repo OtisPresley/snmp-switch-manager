@@ -7,6 +7,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.18] - 2026-12-06
+
+### 🐛 Fixed
+- 🌐 **Localized Translation Placeholder Parity (`translations/*.json`)**: Added the missing `{network_manager_url}` placeholder and localized companion integration note to `options.step.device_options.description` across all 9 non-English translation files (`de`, `es`, `fr`, `it`, `nl`, `pl`, `zh`, `zh-Hans`, `zh-Hant`), resolving Home Assistant translation placeholder validation warnings ([#114](https://github.com/OtisPresley/snmp-switch-manager/issues/114)).
+- 🧪 **Translation Parity Regression Tests (`tests/test_translations.py`)**: Added unit tests enforcing placeholder parity between `en.json` and all localized translation files.
+
+---
+
 ## [0.6.17] - 2026-11-30
 
 ### Fixed

@@ -328,7 +328,7 @@
         "title": "Statut de la PR"
       },
       "device_options": {
-        "description": "Gérer les substitutions par appareil et les paramètres avancés.",
+        "description": "Gérer les substitutions par appareil et les paramètres avancés.\n\n*Intégration compagnon : [SNMP Network Manager]({network_manager_url}) pour les cartes de topologie multi-switchs et la corrélation des appareils.*",
         "menu_options": {
           "bandwidth_sensors": "Capteurs de bande passante",
           "connection_and_naming_overrides": "Connexion et nom",

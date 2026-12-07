@@ -328,7 +328,7 @@
         "title": "Stato della PR"
       },
       "device_options": {
-        "description": "Gestisci override per dispositivo e impostazioni avanzate.",
+        "description": "Gestisci override per dispositivo e impostazioni avanzate.\n\n*Integrazione complementare: [SNMP Network Manager]({network_manager_url}) per mappe di topologia multi-switch e correlazione dei dispositivi.*",
         "menu_options": {
           "bandwidth_sensors": "Sensori di banda",
           "connection_and_naming_overrides": "Connessione e nome",

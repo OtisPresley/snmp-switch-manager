@@ -328,7 +328,7 @@
         "title": "Status PR"
       },
       "device_options": {
-        "description": "Zarządzaj nadpisaniami dla konkretnych urządzeń i zaawansowanymi ustawieniami.",
+        "description": "Zarządzaj nadpisaniami dla konkretnych urządzeń i zaawansowanymi ustawieniami.\n\n*Integracja towarzysząca: [SNMP Network Manager]({network_manager_url}) do map topologii wielu przełączników i korelacji urządzeń.*",
         "menu_options": {
           "bandwidth_sensors": "Sensory przepustowości",
           "connection_and_naming_overrides": "Połączenie i nazwa",

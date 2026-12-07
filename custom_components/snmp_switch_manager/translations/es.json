@@ -328,7 +328,7 @@
         "title": "Estado de la PR"
       },
       "device_options": {
-        "description": "Gestiona anulaciones por dispositivo y ajustes avanzados.",
+        "description": "Gestiona anulaciones por dispositivo y ajustes avanzados.\n\n*Integración complementaria: [SNMP Network Manager]({network_manager_url}) para mapas de topología multi-switch y correlación de dispositivos.*",
         "menu_options": {
           "bandwidth_sensors": "Sensores de ancho de banda",
           "connection_and_naming_overrides": "Conexión y nombre",

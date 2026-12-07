@@ -328,7 +328,7 @@
         "title": "PR 狀態"
       },
       "device_options": {
-        "description": "管理每個設備的覆寫與進階設定。",
+        "description": "管理每個設備的覆寫與進階設定。\n\n*配套整合：[SNMP Network Manager]({network_manager_url})，用於多交換器拓撲圖與裝置關聯。*",
         "menu_options": {
           "bandwidth_sensors": "頻寬感測器",
           "connection_and_naming_overrides": "連線與名稱",

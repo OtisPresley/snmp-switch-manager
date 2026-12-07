@@ -328,7 +328,7 @@
         "title": "PR-Status"
       },
       "device_options": {
-        "description": "Gerätespezifische Overrides und erweiterte Einstellungen verwalten.",
+        "description": "Gerätespezifische Overrides und erweiterte Einstellungen verwalten.\n\n*Begleitende Integration: [SNMP Network Manager]({network_manager_url}) für Multi-Switch-Topologiekarten und Gerätekorrelation.*",
         "menu_options": {
           "bandwidth_sensors": "Bandbreitensensoren",
           "connection_and_naming_overrides": "Verbindung & Name",

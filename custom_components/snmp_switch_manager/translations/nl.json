@@ -328,7 +328,7 @@
         "title": "PR-status"
       },
       "device_options": {
-        "description": "Beheer apparaat-specifieke overschrijvingen en geavanceerde instellingen.",
+        "description": "Beheer apparaat-specifieke overschrijvingen en geavanceerde instellingen.\n\n*Aanvullende integratie: [SNMP Network Manager]({network_manager_url}) voor multi-switch-topologiekaarten en apparaatcorrelatie.*",
         "menu_options": {
           "bandwidth_sensors": "Bandbreedtesensoren",
           "connection_and_naming_overrides": "Verbinding en naam",

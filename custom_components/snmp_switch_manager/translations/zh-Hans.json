@@ -328,7 +328,7 @@
         "title": "PR 状态"
       },
       "device_options": {
-        "description": "管理每个设备的重写覆盖及高级设置。",
+        "description": "管理每个设备的重写覆盖及高级设置。\n\n*配套集成：[SNMP Network Manager]({network_manager_url})，用于多交换机拓扑图和设备关联。*",
         "menu_options": {
           "bandwidth_sensors": "带宽传感器",
           "connection_and_naming_overrides": "连接与名称",
