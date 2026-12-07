@@ -6120,7 +6120,7 @@ window.customCards.push({
   description: "Auto-discovers SNMP Switch Manager ports with panel/list views, safe modal toggles, and diagnostics.",
   preview: true
 });
-console.info("%c[SNMP Switch Manager Card] %cVersion 0.6.15", "color: #41BDF5; font-weight: bold;", "color: default;");
+console.info("%c[SNMP Switch Manager Card] %cVersion 0.6.18", "color: #41BDF5; font-weight: bold;", "color: default;");
 
 // ------------------------------------------------------------
 // Embedded GUI editor
