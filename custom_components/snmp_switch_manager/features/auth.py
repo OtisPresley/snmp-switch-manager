@@ -1,4 +1,4 @@
-"""SNMP authentication data builder (v2c CommunityData or v3 UsmUserData)."""
+"""SNMP authentication data builder (v1/v2c CommunityData or v3 UsmUserData)."""
 from __future__ import annotations
 from typing import Any, Dict
 
@@ -13,6 +13,7 @@ from ..snmp_compat import (
     usmAesCfb128Protocol,
 )
 from ..const import (
+    SNMP_VERSION_V1,
     SNMP_VERSION_V2C,
     SNMP_VERSION_V3,
     CONF_SNMPV3_USERNAME,
@@ -28,7 +29,7 @@ from ..const import (
 
 
 def build_auth_data(settings: Dict[str, Any]):
-    """Build pysnmp authData object (v2c CommunityData or v3 UsmUserData).
+    """Build pysnmp authData object (v1/v2c CommunityData or v3 UsmUserData).
 
     This is the only place in the codebase that should care about SNMP
     security model differences. Everything else must remain version-agnostic.
@@ -36,7 +37,8 @@ def build_auth_data(settings: Dict[str, Any]):
     version = str((settings or {}).get("version") or SNMP_VERSION_V2C).lower()
     if version != SNMP_VERSION_V3:
         community = str((settings or {}).get("community") or "").strip()
-        return CommunityData(community, mpModel=1)
+        mp_model = 0 if version == SNMP_VERSION_V1 else 1
+        return CommunityData(community, mpModel=mp_model)
 
     username = str((settings or {}).get(CONF_SNMPV3_USERNAME) or "").strip()
     auth_proto = str((settings or {}).get(CONF_SNMPV3_AUTH_PROTOCOL) or SNMPV3_AUTH_NONE).strip().lower()

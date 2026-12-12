@@ -304,7 +304,11 @@ async def _do_bulk_walk(
     out: Dict[str, List[Tuple[str, Any]]] = {b: [] for b in bases}
     if not bases:
         return out
-    if getattr(engine, "_ssm_no_bulk", False):
+    is_snmpv1 = (
+        getattr(community, "mpModel", None) == 0
+        or getattr(community, "message_processing_model", None) == 0
+    )
+    if getattr(engine, "_ssm_no_bulk", False) or is_snmpv1:
         for b in bases:
             out[b] = await _do_next_walk_one(engine, community, target, context, b)
         return out

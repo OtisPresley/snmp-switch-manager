@@ -17,6 +17,7 @@ from ..const import (
     MIN_UPTIME_POLL_INTERVAL,
     MAX_UPTIME_POLL_INTERVAL,
     CONF_SNMP_VERSION,
+    SNMP_VERSION_V1,
     SNMP_VERSION_V2C,
     SNMP_VERSION_V3,
     CONF_SNMPV3_USERNAME,
@@ -361,7 +362,7 @@ class OptionsFlowHandler(
                 or SNMP_VERSION_V2C
             )
             version = str(user_input.get(CONF_SNMP_VERSION) or current_version)
-            if version not in (SNMP_VERSION_V2C, SNMP_VERSION_V3):
+            if version not in (SNMP_VERSION_V1, SNMP_VERSION_V2C, SNMP_VERSION_V3):
                 version = SNMP_VERSION_V2C
 
             if version != current_version:
@@ -447,6 +448,7 @@ class OptionsFlowHandler(
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
+                            selector.SelectOptionDict(value=SNMP_VERSION_V1, label="SNMP v1"),
                             selector.SelectOptionDict(value=SNMP_VERSION_V2C, label="SNMP v2c"),
                             selector.SelectOptionDict(value=SNMP_VERSION_V3, label="SNMP v3"),
                         ],

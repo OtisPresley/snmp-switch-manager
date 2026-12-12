@@ -85,8 +85,8 @@
         "data": {
           "community": "SNMP-community (RW voor alias-schrijven)"
         },
-        "description": "Geef de SNMP v2c-community op.\n\nAls je een authenticatiefout ziet, controleer dan de community-string op het apparaat.",
-        "title": "SNMP v2c"
+        "description": "Geef de SNMP v1 / v2c-community op.\n\nAls je een authenticatiefout ziet, controleer dan de community-string op het apparaat.",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "SNMP-versie",
-          "override_community": "SNMP v2c — Community-overschrijving (optioneel)",
-          "override_port": "SNMP v2c — Poort-overschrijving (optioneel)",
+          "override_community": "SNMP v1 / v2c — Community-overschrijving (optioneel)",
+          "override_port": "SNMP v1 / v2c — Poort-overschrijving (optioneel)",
           "uptime_poll_interval": "Uptime-verversinterval (seconden)",
           "snmpv3_username": "SNMP v3 — Gebruikersnaam (optioneel)",
           "snmpv3_auth_protocol": "SNMP v3 — Authenticatieprotocol (optioneel)",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — Privacywachtwoord (optioneel)",
           "back_to_menu": "Teruggaan (wijzigingen weggooien)"
         },
-        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nOptionele overschrijvingen per apparaat. Laat leeg om waarden uit de initiële setup te gebruiken.\n\n### SNMP-versie\nAlle velden zijn altijd zichtbaar door beperkingen van Home Assistant. Alleen de geselecteerde **SNMP-versie** bepaalt welke velden worden gebruikt.\n\n### SNMP v2c\nGebruik **SNMP community-overschrijving** en **SNMP poort-overschrijving** alleen als je waarden uit de initiële setup moet overschrijven.\n\n### SNMP v3\nVul **SNMPv3 gebruikersnaam** en authenticatie-/privacy-instellingen in wanneer SNMP v3 is geselecteerd. Veel apparaten vereisen wachtwoorden tussen 8 en 31 tekens en kunnen speciale tekens weigeren.",
+        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nOptionele overschrijvingen per apparaat. Laat leeg om waarden uit de initiële setup te gebruiken.\n\n### SNMP-versie\nAlle velden zijn altijd zichtbaar door beperkingen van Home Assistant. Alleen de geselecteerde **SNMP-versie** bepaalt welke velden worden gebruikt.\n\n### SNMP v1 / v2c\nGebruik **SNMP community-overschrijving** en **SNMP poort-overschrijving** alleen als je waarden uit de initiële setup moet overschrijven.\n\n### SNMP v3\nVul **SNMPv3 gebruikersnaam** en authenticatie-/privacy-instellingen in wanneer SNMP v3 is geselecteerd. Veel apparaten vereisen wachtwoorden tussen 8 en 31 tekens en kunnen speciale tekens weigeren.",
         "title": "Verbinding en naam"
       },
       "feature_overrides": {

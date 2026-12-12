@@ -9,6 +9,7 @@ from .const import (
     CONF_OVERRIDE_COMMUNITY,
     CONF_OVERRIDE_PORT,
     CONF_SNMP_VERSION,
+    SNMP_VERSION_V1,
     SNMP_VERSION_V2C,
     SNMP_VERSION_V3,
     CONF_SNMPV3_USERNAME,
@@ -48,7 +49,7 @@ def get_snmp_connection_settings(entry_data: dict[str, Any], options: dict[str, 
         or (entry_data or {}).get(CONF_SNMP_VERSION)
         or SNMP_VERSION_V2C
     )
-    version = version if version in (SNMP_VERSION_V2C, SNMP_VERSION_V3) else SNMP_VERSION_V2C
+    version = version if version in (SNMP_VERSION_V1, SNMP_VERSION_V2C, SNMP_VERSION_V3) else SNMP_VERSION_V2C
 
     community = str(
         (options or {}).get(CONF_OVERRIDE_COMMUNITY)

@@ -85,8 +85,8 @@
         "data": {
           "community": "Comunidad SNMP (RW para escribir alias)"
         },
-        "description": "Proporciona la comunidad SNMP v2c.\n\nSi ves un error de autenticación, confirma la cadena de comunidad en el dispositivo.",
-        "title": "SNMP v2c"
+        "description": "Proporciona la comunidad SNMP v1 / v2c.\n\nSi ves un error de autenticación, confirma la cadena de comunidad en el dispositivo.",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "Versión de SNMP",
-          "override_community": "SNMP v2c — Anulación de comunidad (opcional)",
-          "override_port": "SNMP v2c — Anulación de puerto (opcional)",
+          "override_community": "SNMP v1 / v2c — Anulación de comunidad (opcional)",
+          "override_port": "SNMP v1 / v2c — Anulación de puerto (opcional)",
           "uptime_poll_interval": "Intervalo de actualización de tiempo de actividad (segundos)",
           "snmpv3_username": "SNMP v3 — Nombre de usuario (opcional)",
           "snmpv3_auth_protocol": "SNMP v3 — Protocolo de autenticación (opcional)",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — Contraseña de privacidad (opcional)",
           "back_to_menu": "Volver (descartar cambios)"
         },
-        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nAnulaciones opcionales por dispositivo. Deja en blanco para usar los valores de la configuración inicial.\n\n### Versión de SNMP\nTodos los campos son siempre visibles debido a limitaciones de Home Assistant. Solo la **versión de SNMP** seleccionada determina qué campos se usan.\n\n### SNMP v2c\nUsa **anulación de comunidad SNMP** y **anulación de puerto SNMP** solo si necesitas sobrescribir los valores de la configuración inicial.\n\n### SNMP v3\nRellena **nombre de usuario SNMPv3** y la configuración de autenticación/privacidad cuando se seleccione SNMP v3. Muchos dispositivos requieren contraseñas de 8 a 31 caracteres y pueden rechazar caracteres especiales.",
+        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nAnulaciones opcionales por dispositivo. Deja en blanco para usar los valores de la configuración inicial.\n\n### Versión de SNMP\nTodos los campos son siempre visibles debido a limitaciones de Home Assistant. Solo la **versión de SNMP** seleccionada determina qué campos se usan.\n\n### SNMP v1 / v2c\nUsa **anulación de comunidad SNMP** y **anulación de puerto SNMP** solo si necesitas sobrescribir los valores de la configuración inicial.\n\n### SNMP v3\nRellena **nombre de usuario SNMPv3** y la configuración de autenticación/privacidad cuando se seleccione SNMP v3. Muchos dispositivos requieren contraseñas de 8 a 31 caracteres y pueden rechazar caracteres especiales.",
         "title": "Conexión y nombre"
       },
       "feature_overrides": {

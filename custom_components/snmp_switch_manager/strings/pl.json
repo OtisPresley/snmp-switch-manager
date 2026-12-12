@@ -85,8 +85,8 @@
         "data": {
           "community": "Ciąg community SNMP (RW do zapisu aliasów)"
         },
-        "description": "Podaj ciąg community SNMP v2c.\n\nJeśli widzisz błąd uwierzytelniania, sprawdź ciąg znaków community na urządzeniu.",
-        "title": "SNMP v2c"
+        "description": "Podaj ciąg community SNMP v1 / v2c.\n\nJeśli widzisz błąd uwierzytelniania, sprawdź ciąg znaków community na urządzeniu.",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "Wersja SNMP",
-          "override_community": "SNMP v2c — Nadpisanie community (opcjonalnie)",
-          "override_port": "SNMP v2c — Nadpisanie portu (opcjonalnie)",
+          "override_community": "SNMP v1 / v2c — Nadpisanie community (opcjonalnie)",
+          "override_port": "SNMP v1 / v2c — Nadpisanie portu (opcjonalnie)",
           "uptime_poll_interval": "Interwał odświeżania czasu pracy (sekundy)",
           "snmpv3_username": "SNMP v3 — Nazwa użytkownika (opcjonalnie)",
           "snmpv3_auth_protocol": "SNMP v3 — Protokół uwierzytelniania (opcjonalnie)",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — Hasło szyfrowania (opcjonalnie)",
           "back_to_menu": "Wstecz (odrzuć zmiany)"
         },
-        "description": "👉 **[📘 Przeczytaj poradnik połączeń i nazw]({connection_guide_url})**\n\nOpcjonalne nadpisania dla danego urządzenia. Zostaw puste, aby użyć wartości z początkowej konfiguracji.\n\n### Wersja SNMP\nWszystkie pola są zawsze widoczne ze względu na ograniczenia Home Assistanta. Tylko wybrana **Wersja SNMP** decyduje, które pola będą brane pod uwagę.\n\n### SNMP v2c\nUżyj **nadpisania community SNMP** oraz **nadpisanie portu SNMP** tylko, jeśli musisz nadpisać początkowe ustawienia.\n\n### SNMP v3\nWypełnij **Nazwa użytkownika SNMPv3** i ustawienia uwierzytelniania/szyfrowania, jeśli wybrano SNMP v3. Wiele urządzeń wymaga haseł o długości od 8 do 31 znaków i może odrzucać znaki specjalne.",
+        "description": "👉 **[📘 Przeczytaj poradnik połączeń i nazw]({connection_guide_url})**\n\nOpcjonalne nadpisania dla danego urządzenia. Zostaw puste, aby użyć wartości z początkowej konfiguracji.\n\n### Wersja SNMP\nWszystkie pola są zawsze widoczne ze względu na ograniczenia Home Assistanta. Tylko wybrana **Wersja SNMP** decyduje, które pola będą brane pod uwagę.\n\n### SNMP v1 / v2c\nUżyj **nadpisania community SNMP** oraz **nadpisanie portu SNMP** tylko, jeśli musisz nadpisać początkowe ustawienia.\n\n### SNMP v3\nWypełnij **Nazwa użytkownika SNMPv3** i ustawienia uwierzytelniania/szyfrowania, jeśli wybrano SNMP v3. Wiele urządzeń wymaga haseł o długości od 8 do 31 znaków i może odrzucać znaki specjalne.",
         "title": "Połączenie i nazwa"
       },
       "feature_overrides": {

@@ -7,6 +7,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.19] - 2026-12-12
+
+### ✨ Added
+- 🔑 **SNMP v1 Support (`const.py`, `features/auth.py`, `snmp_compat.py`, `config_flow.py`, `options_flow/__init__.py`, `strings/*.json`, `translations/*.json`)**: Added `SNMP v1` (`mpModel=0`) as a selectable SNMP version during setup and in device options, automatically bypassing `GETBULK` in favor of `GETNEXT` walks for SNMPv1-only switches, and updated all localized setup/options strings to reflect `SNMP v1 / v2c` ([Discussion #117](https://github.com/OtisPresley/snmp-switch-manager/discussions/117)).
+
+---
+
 ## [0.6.18] - 2026-12-06
 
 ### 🐛 Fixed

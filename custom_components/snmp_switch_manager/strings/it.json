@@ -85,8 +85,8 @@
         "data": {
           "community": "Community SNMP (RW per scrivere alias)"
         },
-        "description": "Fornisci la community SNMP v2c.\n\nSe vedi un errore di autenticazione, verifica la stringa community sul dispositivo.",
-        "title": "SNMP v2c"
+        "description": "Fornisci la community SNMP v1 / v2c.\n\nSe vedi un errore di autenticazione, verifica la stringa community sul dispositivo.",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "Versione SNMP",
-          "override_community": "SNMP v2c — Override community (opzionale)",
-          "override_port": "SNMP v2c — Override porta (opzionale)",
+          "override_community": "SNMP v1 / v2c — Override community (opzionale)",
+          "override_port": "SNMP v1 / v2c — Override porta (opzionale)",
           "uptime_poll_interval": "Intervallo di aggiornamento uptime (secondi)",
           "snmpv3_username": "SNMP v3 — Nome utente (opzionale)",
           "snmpv3_auth_protocol": "SNMP v3 — Protocollo di autenticazione (opzionale)",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — Password privacy (opzionale)",
           "back_to_menu": "Torna indietro (annulla modifiche)"
         },
-        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nOverride opzionali per dispositivo. Lascia vuoto per usare i valori della configurazione iniziale.\n\n### Versione SNMP\nTutti i campi sono sempre visibili a causa delle limitazioni di Home Assistant. Solo la **versione SNMP** selezionata determina quali campi vengono usati.\n\n### SNMP v2c\nUsa **override community SNMP** e **override porta SNMP** solo se devi sovrascrivere i valori della configurazione iniziale.\n\n### SNMP v3\nCompila **nome utente SNMPv3** e le impostazioni di autenticazione/privacy quando è selezionato SNMP v3. Molti dispositivi richiedono password tra 8 e 31 caratteri e possono rifiutare caratteri speciali.",
+        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nOverride opzionali per dispositivo. Lascia vuoto per usare i valori della configurazione iniziale.\n\n### Versione SNMP\nTutti i campi sono sempre visibili a causa delle limitazioni di Home Assistant. Solo la **versione SNMP** selezionata determina quali campi vengono usati.\n\n### SNMP v1 / v2c\nUsa **override community SNMP** e **override porta SNMP** solo se devi sovrascrivere i valori della configurazione iniziale.\n\n### SNMP v3\nCompila **nome utente SNMPv3** e le impostazioni di autenticazione/privacy quando è selezionato SNMP v3. Molti dispositivi richiedono password tra 8 e 31 caratteri e possono rifiutare caratteri speciali.",
         "title": "Connessione e nome"
       },
       "feature_overrides": {

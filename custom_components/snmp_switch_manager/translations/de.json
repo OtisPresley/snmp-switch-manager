@@ -85,8 +85,8 @@
         "data": {
           "community": "SNMP-Community (RW für Alias-Schreibzugriffe)"
         },
-        "description": "SNMP v2c-Community angeben.\n\nWenn ein Authentifizierungsfehler angezeigt wird, prüfen Sie die Community-Zeichenfolge auf dem Gerät.",
-        "title": "SNMP v2c"
+        "description": "SNMP v1 / v2c-Community angeben.\n\nWenn ein Authentifizierungsfehler angezeigt wird, prüfen Sie die Community-Zeichenfolge auf dem Gerät.",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "SNMP-Version",
-          "override_community": "SNMP v2c — Community-Override (optional)",
-          "override_port": "SNMP v2c — Port-Override (optional)",
+          "override_community": "SNMP v1 / v2c — Community-Override (optional)",
+          "override_port": "SNMP v1 / v2c — Port-Override (optional)",
           "uptime_poll_interval": "Uptime-Aktualisierungsintervall (Sekunden)",
           "snmpv3_username": "SNMP v3 — Benutzername (optional)",
           "snmpv3_auth_protocol": "SNMP v3 — Authentifizierungsprotokoll (optional)",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — Privatsphäre-Passwort (optional)",
           "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
         },
-        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nOptionale gerätespezifische Overrides. Leer lassen, um Werte aus der Ersteinrichtung zu verwenden.\n\n### SNMP-Version\nAlle Felder sind aufgrund von Home-Assistant-Einschränkungen immer sichtbar. Nur die ausgewählte **SNMP-Version** bestimmt, welche Felder verwendet werden.\n\n### SNMP v2c\nVerwenden Sie **SNMP-Community-Override** und **SNMP-Port-Override** nur, wenn Sie Werte aus der Ersteinrichtung überschreiben müssen.\n\n### SNMP v3\nTragen Sie **SNMPv3-Benutzername** sowie Authentifizierungs-/Privatsphäre-Einstellungen ein, wenn SNMP v3 ausgewählt ist. Viele Geräte erfordern Passwörter zwischen 8 und 31 Zeichen und können Sonderzeichen ablehnen.",
+        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nOptionale gerätespezifische Overrides. Leer lassen, um Werte aus der Ersteinrichtung zu verwenden.\n\n### SNMP-Version\nAlle Felder sind aufgrund von Home-Assistant-Einschränkungen immer sichtbar. Nur die ausgewählte **SNMP-Version** bestimmt, welche Felder verwendet werden.\n\n### SNMP v1 / v2c\nVerwenden Sie **SNMP-Community-Override** und **SNMP-Port-Override** nur, wenn Sie Werte aus der Ersteinrichtung überschreiben müssen.\n\n### SNMP v3\nTragen Sie **SNMPv3-Benutzername** sowie Authentifizierungs-/Privatsphäre-Einstellungen ein, wenn SNMP v3 ausgewählt ist. Viele Geräte erfordern Passwörter zwischen 8 und 31 Zeichen und können Sonderzeichen ablehnen.",
         "title": "Verbindung & Name"
       },
       "feature_overrides": {

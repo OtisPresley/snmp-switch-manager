@@ -15,6 +15,7 @@ from .const import (
     CONF_COMMUNITY,
     DEFAULT_PORT,
     CONF_SNMP_VERSION,
+    SNMP_VERSION_V1,
     SNMP_VERSION_V2C,
     SNMP_VERSION_V3,
     CONF_SNMPV3_USERNAME,
@@ -39,6 +40,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_SNMP_VERSION, default=SNMP_VERSION_V2C): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=[
+                    selector.SelectOptionDict(value=SNMP_VERSION_V1, label="SNMP v1"),
                     selector.SelectOptionDict(value=SNMP_VERSION_V2C, label="SNMP v2c"),
                     selector.SelectOptionDict(value=SNMP_VERSION_V3, label="SNMP v3"),
                 ],
@@ -90,9 +92,18 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 host = getattr(self, "_setup_host", "")
                 port = int(getattr(self, "_setup_port", DEFAULT_PORT))
+                version = str(getattr(self, "_setup_version", SNMP_VERSION_V2C))
+                if version not in (SNMP_VERSION_V1, SNMP_VERSION_V2C):
+                    version = SNMP_VERSION_V2C
+                settings = {
+                    "host": host,
+                    "port": port,
+                    "version": version,
+                    "community": community,
+                }
 
                 try:
-                    ok = await test_connection(self.hass, host, community, port)
+                    ok = await test_connection(self.hass, host, community, port, snmp_settings=settings)
                     if not ok:
                         errors["base"] = "cannot_connect"
                 except SnmpAuthError:
@@ -103,7 +114,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors["base"] = "unknown"
                 else:
                     try:
-                        sysname = await get_sysname(self.hass, host, community, port)
+                        sysname = await get_sysname(self.hass, host, community, port, snmp_settings=settings)
                     except Exception:
                         sysname = ""
                     title = sysname or host
@@ -120,7 +131,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             "port": port,
                             "community": community,
                             CONF_LEGACY_DEVICE_ID: legacy_device_id,
-                            CONF_SNMP_VERSION: SNMP_VERSION_V2C,
+                            CONF_SNMP_VERSION: version,
                             "name": title,
                         },
                     )

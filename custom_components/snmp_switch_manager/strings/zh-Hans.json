@@ -85,8 +85,8 @@
         "data": {
           "community": "SNMP 团体字（读写团体字用于写入别名）"
         },
-        "description": "提供 SNMP v2c 团体字。\n\n如果出现身份验证错误，请核对设备上的团体字字符串。",
-        "title": "SNMP v2c"
+        "description": "提供 SNMP v1 / v2c 团体字。\n\n如果出现身份验证错误，请核对设备上的团体字字符串。",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "SNMP 版本",
-          "override_community": "SNMP v2c — 团体字重写（可选）",
-          "override_port": "SNMP v2c — 端口重写（可选）",
+          "override_community": "SNMP v1 / v2c — 团体字重写（可选）",
+          "override_port": "SNMP v1 / v2c — 端口重写（可选）",
           "uptime_poll_interval": "运行时间刷新间隔（秒）",
           "snmpv3_username": "SNMP v3 — 用户名（可选）",
           "snmpv3_auth_protocol": "SNMP v3 — 身份验证协议（可选）",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — 加密密码（可选）",
           "back_to_menu": "返回（放弃更改）"
         },
-        "description": "👉 **[📘 阅读连接与命名指南]({connection_guide_url})**\n\n可选的单设备重写设置。留空则使用初始设置中的数值。\n\n### SNMP 版本\n受 Home Assistant 限制，所有字段始终可见。仅所选的 **SNMP 版本** 决定将使用哪些字段。\n\n### SNMP v2c\n仅当需要覆盖初始设置值时，才填写 **SNMP 团体字重写** 和 **SNMP 端口重写**。\n\n### SNMP v3\n选择 SNMP v3 时，请填写 **SNMPv3 用户名** 及身份验证/加密设置。许多设备要求密码长度在 8 至 31 个字符之间，且可能不支持特殊字符。",
+        "description": "👉 **[📘 阅读连接与命名指南]({connection_guide_url})**\n\n可选的单设备重写设置。留空则使用初始设置中的数值。\n\n### SNMP 版本\n受 Home Assistant 限制，所有字段始终可见。仅所选的 **SNMP 版本** 决定将使用哪些字段。\n\n### SNMP v1 / v2c\n仅当需要覆盖初始设置值时，才填写 **SNMP 团体字重写** 和 **SNMP 端口重写**。\n\n### SNMP v3\n选择 SNMP v3 时，请填写 **SNMPv3 用户名** 及身份验证/加密设置。许多设备要求密码长度在 8 至 31 个字符之间，且可能不支持特殊字符。",
         "title": "连接与名称"
       },
       "feature_overrides": {

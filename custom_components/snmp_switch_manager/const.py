@@ -147,6 +147,7 @@ CONF_OVERRIDE_PORT = "override_port"
 # ---------------------------
 
 CONF_SNMP_VERSION = "snmp_version"
+SNMP_VERSION_V1 = "v1"
 SNMP_VERSION_V2C = "v2c"
 SNMP_VERSION_V3 = "v3"
 

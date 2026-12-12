@@ -85,8 +85,8 @@
         "data": {
           "community": "Communauté SNMP (RW pour écrire des alias)"
         },
-        "description": "Fournissez la communauté SNMP v2c.\n\nSi vous voyez une erreur d’authentification, vérifiez la chaîne de communauté sur l’appareil.",
-        "title": "SNMP v2c"
+        "description": "Fournissez la communauté SNMP v1 / v2c.\n\nSi vous voyez une erreur d’authentification, vérifiez la chaîne de communauté sur l’appareil.",
+        "title": "SNMP v1 / v2c"
       },
       "snmpv3": {
         "data": {
@@ -203,8 +203,8 @@
       "connection_and_naming_overrides": {
         "data": {
           "snmp_version": "Version SNMP",
-          "override_community": "SNMP v2c — Surcharge de communauté (facultatif)",
-          "override_port": "SNMP v2c — Surcharge de port (facultatif)",
+          "override_community": "SNMP v1 / v2c — Surcharge de communauté (facultatif)",
+          "override_port": "SNMP v1 / v2c — Surcharge de port (facultatif)",
           "uptime_poll_interval": "Intervalle de rafraîchissement d’uptime (secondes)",
           "snmpv3_username": "SNMP v3 — Nom d’utilisateur (facultatif)",
           "snmpv3_auth_protocol": "SNMP v3 — Protocole d’authentification (facultatif)",
@@ -213,7 +213,7 @@
           "snmpv3_priv_password": "SNMP v3 — Mot de passe de confidentialité (facultatif)",
           "back_to_menu": "Retourner (ignorer les modifications)"
         },
-        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nSubstitutions optionnelles par appareil. Laissez vide pour utiliser les valeurs de la configuration initiale.\n\n### Version SNMP\nTous les champs sont toujours visibles en raison de limitations de Home Assistant. Seule la **version SNMP** sélectionnée détermine quels champs sont utilisés.\n\n### SNMP v2c\nUtilisez **surcharge de communauté SNMP** et **surcharge de port SNMP** uniquement si vous devez remplacer les valeurs de la configuration initiale.\n\n### SNMP v3\nRenseignez **nom d’utilisateur SNMPv3** ainsi que les paramètres d’authentification/de confidentialité lorsque SNMP v3 est sélectionné. De nombreux appareils exigent des mots de passe entre 8 et 31 caractères et peuvent refuser les caractères spéciaux.",
+        "description": "👉 **[📘 Read Connection & Name Guide]({connection_guide_url})**\n\nSubstitutions optionnelles par appareil. Laissez vide pour utiliser les valeurs de la configuration initiale.\n\n### Version SNMP\nTous les champs sont toujours visibles en raison de limitations de Home Assistant. Seule la **version SNMP** sélectionnée détermine quels champs sont utilisés.\n\n### SNMP v1 / v2c\nUtilisez **surcharge de communauté SNMP** et **surcharge de port SNMP** uniquement si vous devez remplacer les valeurs de la configuration initiale.\n\n### SNMP v3\nRenseignez **nom d’utilisateur SNMPv3** ainsi que les paramètres d’authentification/de confidentialité lorsque SNMP v3 est sélectionné. De nombreux appareils exigent des mots de passe entre 8 et 31 caractères et peuvent refuser les caractères spéciaux.",
         "title": "Connexion et nom"
       },
       "feature_overrides": {
