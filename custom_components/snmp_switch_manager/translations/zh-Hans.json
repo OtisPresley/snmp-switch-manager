@@ -3,7 +3,9 @@
     "error": {
       "cannot_connect": "无法连接或 SNMP 超时",
       "required": "必填",
-      "invalid_password_length": "密码长度必须为 8–31 个字符"
+      "invalid_password_length": "密码长度必须为 8–31 个字符",
+      "invalid_auth": "SNMP 凭据无效",
+      "unknown": "意外错误"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,7 +100,23 @@
         },
         "description": "提供 SNMP v3 凭据。\n\n- **身份验证协议：** HMAC-SHA 或 HMAC-MD5\n- **加密协议：** AES-128、CBC-DES 或 None（无）（取决于设备）\n\n许多设备要求密码长度在 8 至 31 个字符之间，且可能不支持特殊字符。",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "SNMP 团体字（读写团体字用于写入别名）",
+          "snmpv3_username": "SNMPv3 用户名",
+          "snmpv3_auth_protocol": "身份验证协议",
+          "snmpv3_auth_password": "身份验证密码",
+          "snmpv3_priv_protocol": "加密协议",
+          "snmpv3_priv_password": "加密密码"
+        },
+        "description": "**{host}** 的 SNMP 身份验证失败。请输入更新后的凭据以恢复连接。",
+        "title": "重新认证 SNMP 交换机"
       }
+    },
+    "abort": {
+      "already_configured": "设备已配置",
+      "reauth_successful": "重新认证成功"
     }
   },
   "options": {
@@ -415,7 +433,8 @@
           "excluded_interfaces": "排除的接口",
           "included_interfaces": "包含的接口",
           "interface_name_rules": "接口命名规则",
-          "interface_ip_display": "接口 IP 显示"
+          "interface_ip_display": "接口 IP 显示",
+          "interface_errors": "接口错误"
         },
         "title": "管理接口"
       },
@@ -638,6 +657,85 @@
         },
         "description": "👉 **[📘 阅读基础 MAC 重写指南]({custom_oid_guide_url})**\n\n重写此设备的基础 MAC OID。留空此字段以使用自动检测或清除现有重写。\n\n### 数据库现有条目：\n{existing_entries}",
         "title": "重写基础 MAC"
+      },
+      "interface_errors": {
+        "description": "收集每个接口的错误计数器（ifInErrors / ifOutErrors）以及可选的丢包计数器（ifInDiscards / ifOutDiscards）。",
+        "menu_options": {
+          "interface_errors_enable_disable": "启用 / 禁用",
+          "interface_errors_poll_interval": "轮询间隔",
+          "interface_errors_include_rules": "包含规则",
+          "interface_errors_exclude_rules": "排除规则",
+          "interface_errors_icons": "图标",
+          "interface_errors_oid_override": "OID 重写与共享",
+          "back_to_manage_interfaces": "返回"
+        },
+        "title": "接口错误"
+      },
+      "interface_errors_enable_disable": {
+        "data": {
+          "enable_interface_error_sensors": "启用接口错误计数器",
+          "if_errors_mode": "接口错误数据作为",
+          "if_errors_include_discards": "同时收集接口丢包计数（ifInDiscards / ifOutDiscards）",
+          "back_to_menu": "返回（放弃更改）"
+        },
+        "description": "为此设备启用接口错误数据收集。\n\n如果选择“属性”，错误计数将添加到端口实体中（无历史记录）。\n如果选择“传感器”，将创建独立的诊断传感器（包含历史记录）。",
+        "title": "接口错误"
+      },
+      "interface_errors_poll_interval": {
+        "data": {
+          "if_errors_poll_interval": "轮询间隔（秒）",
+          "back_to_menu": "返回（放弃更改）"
+        },
+        "description": "设置接口错误和丢包计数器的轮询间隔。",
+        "title": "接口错误轮询间隔"
+      },
+      "interface_errors_include_rules": {
+        "data": {
+          "rule_action": "操作",
+          "rule_existing": "现有规则（用于编辑/移除）",
+          "rule_match": "匹配类型",
+          "rule_value": "文本",
+          "back_to_menu": "返回（放弃更改）"
+        },
+        "description": "仅对匹配这些规则的接口收集接口错误计数器（留空表示收集所有允许的接口）。\n\n当前规则：\n{current}",
+        "title": "接口错误包含规则"
+      },
+      "interface_errors_exclude_rules": {
+        "data": {
+          "rule_action": "操作",
+          "rule_existing": "现有规则（用于编辑/移除）",
+          "rule_match": "匹配类型",
+          "rule_value": "文本",
+          "back_to_menu": "返回（放弃更改）"
+        },
+        "description": "从接口错误收集中排除匹配这些规则的接口（排除规则始终优先）。\n\n当前规则：\n{current}",
+        "title": "接口错误排除规则"
+      },
+      "interface_errors_icons": {
+        "data": {
+          "if_errors_rx_icon": "接收错误图标",
+          "if_errors_tx_icon": "发送错误图标",
+          "if_errors_rx_discards_icon": "接收丢包图标",
+          "if_errors_tx_discards_icon": "发送丢包图标",
+          "back_to_menu": "返回（放弃更改）"
+        },
+        "description": "可选的 MDI 图标重写（例如 mdi:alert-circle-outline）。留空则使用默认值。",
+        "title": "接口错误图标"
+      },
+      "interface_errors_oid_override": {
+        "data": {
+          "oid_in_errors": "入站错误 OID (ifInErrors)",
+          "oid_out_errors": "出站错误 OID (ifOutErrors)",
+          "oid_in_discards": "入站丢包 OID (ifInDiscards)",
+          "oid_out_discards": "出站丢包 OID (ifOutDiscards)",
+          "vendor": "厂商",
+          "description": "描述",
+          "attestation": "我确认这些 OID 已在此厂商/设备上测试并正常运行",
+          "share_with_community": "与社区共享（提交 GitHub PR）",
+          "back_to_menu": "返回（放弃更改）"
+        },
+        "description": "如果您的平台使用非标准 OID，请重写 IF-MIB 错误/丢包 OID。将所有 OID 字段留空可清除重写。\n\n**数据库现有条目：**\n{existing_entries}",
+        "title": "接口错误 OID 重写"
       }
     }
   },
@@ -658,6 +756,112 @@
       "options": {
         "attributes": "属性（无历史记录）",
         "sensors": "传感器（历史记录）"
+      }
+    },
+    "interface_errors_data_as": {
+      "options": {
+        "attributes": "属性（无历史记录）",
+        "sensors": "传感器（历史记录）"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "设置端口描述",
+      "description": "通过 SNMP 更新交换机端口的 ifAlias/描述",
+      "fields": {
+        "entity_id": {
+          "name": "端口开关实体",
+          "description": "要更新的交换机接口端口实体"
+        },
+        "description": {
+          "name": "描述",
+          "description": "端口的新文本描述"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "设置系统名称",
+      "description": "通过 SNMP SET 更新交换机的 sysName",
+      "fields": {
+        "device_id": {
+          "name": "交换机设备",
+          "description": "要更新的交换机设备"
+        },
+        "value": {
+          "name": "值",
+          "description": "新的系统名称"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "设置系统联系人",
+      "description": "通过 SNMP SET 更新交换机的 sysContact",
+      "fields": {
+        "device_id": {
+          "name": "交换机设备",
+          "description": "要更新的交换机设备"
+        },
+        "value": {
+          "name": "值",
+          "description": "新的系统联系人（例如姓名/邮箱）"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "设置系统位置",
+      "description": "通过 SNMP SET 更新交换机的 sysLocation",
+      "fields": {
+        "device_id": {
+          "name": "交换机设备",
+          "description": "要更新的交换机设备"
+        },
+        "value": {
+          "name": "值",
+          "description": "新的物理位置"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "设置 PoE 端口管理状态",
+      "description": "在指定端口上启用或禁用 PoE",
+      "fields": {
+        "entity_id": {
+          "name": "PoE 端口开关实体",
+          "description": "要更新的 PoE 开关实体（例如 switch.switch_gi1_0_1_poe）"
+        },
+        "state": {
+          "name": "状态",
+          "description": "PoE 管理状态"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "设置 PoE 端口优先级",
+      "description": "在指定端口上设置 PoE 供电优先级分配",
+      "fields": {
+        "entity_id": {
+          "name": "PoE 端口优先级选择实体",
+          "description": "要更新的 PoE 优先级选择实体（例如 select.switch_gi1_0_1_poe_priority）"
+        },
+        "priority": {
+          "name": "优先级",
+          "description": "PoE 供电优先级"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "设置端口管理状态",
+      "description": "启用或禁用标准交换机端口（将链路管理状态设为 Up/Down）",
+      "fields": {
+        "entity_id": {
+          "name": "端口开关实体",
+          "description": "要更新的交换机接口端口实体（例如 switch.switch1_gi1_0_1）"
+        },
+        "state": {
+          "name": "状态",
+          "description": "端口管理状态（Up 或 Down）"
+        }
       }
     }
   },

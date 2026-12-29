@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import (
@@ -29,7 +29,7 @@ from ..const import (
 class BandwidthOptionsMixin:
     """Mixin for OptionsFlowHandler to handle bandwidth-related steps."""
 
-    async def async_step_bandwidth_sensors(self, user_input=None) -> FlowResult:
+    async def async_step_bandwidth_sensors(self, user_input=None) -> ConfigFlowResult:
         """Bandwidth Sensors menu."""
         return self.async_show_menu(
             step_id="bandwidth_sensors",
@@ -43,7 +43,7 @@ class BandwidthOptionsMixin:
             ],
         )
 
-    async def async_step_bandwidth_enable_disable(self, user_input=None) -> FlowResult:
+    async def async_step_bandwidth_enable_disable(self, user_input=None) -> ConfigFlowResult:
         """Enable/Disable bandwidth sensors."""
         if user_input is not None:
             if user_input.get("back_to_menu"):
@@ -72,7 +72,7 @@ class BandwidthOptionsMixin:
         )
         return self.async_show_form(step_id="bandwidth_enable_disable", data_schema=schema)
 
-    async def async_step_bandwidth_poll_interval(self, user_input=None) -> FlowResult:
+    async def async_step_bandwidth_poll_interval(self, user_input=None) -> ConfigFlowResult:
         """Set poll interval for bandwidth sensors."""
         errors = {}
         current = self._options.get(CONF_BANDWIDTH_POLL_INTERVAL, DEFAULT_BANDWIDTH_POLL_INTERVAL)
@@ -115,10 +115,10 @@ class BandwidthOptionsMixin:
         })
         return self.async_show_form(step_id="bandwidth_poll_interval", data_schema=schema, errors=errors)
 
-    async def async_step_bandwidth_include_rules(self, user_input=None) -> FlowResult:
+    async def async_step_bandwidth_include_rules(self, user_input=None) -> ConfigFlowResult:
         return await self._async_step_bw_rules(include=True, user_input=user_input, return_to="bandwidth_sensors")
 
-    async def async_step_bandwidth_exclude_rules(self, user_input=None) -> FlowResult:
+    async def async_step_bandwidth_exclude_rules(self, user_input=None) -> ConfigFlowResult:
         return await self._async_step_bw_rules(include=False, user_input=user_input, return_to="bandwidth_sensors")
 
     def _render_bw_rules(self, *, include: bool) -> str:
@@ -144,7 +144,7 @@ class BandwidthOptionsMixin:
 
     async def _async_step_bw_rules(
         self, *, include: bool, user_input=None, return_to: str = "bandwidth_sensors"
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Shared handler for bandwidth include/exclude rule management.
 
         Uses the same Add/Edit/Remove/Clear pattern as Entity Icon Rules.
@@ -280,7 +280,7 @@ class BandwidthOptionsMixin:
             description_placeholders={"current": current_rules},
         )
 
-    async def async_step_bandwidth_icons(self, user_input=None) -> FlowResult:
+    async def async_step_bandwidth_icons(self, user_input=None) -> ConfigFlowResult:
         """Optional icon overrides for bandwidth sensors."""
         options = dict(self._options)
 

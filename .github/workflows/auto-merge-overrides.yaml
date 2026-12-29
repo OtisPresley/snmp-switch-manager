@@ -24,11 +24,12 @@ jobs:
           python-version: '3.12'
 
       - name: Verify PR data
-        run: python .github/verify_pr.py
+        run: python .github/scripts/verify_pr.py
 
       - name: Auto-merge PR
         if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr merge ${{ github.event.pull_request.number }} --squash --auto --delete-branch
+          gh pr merge "$PR_NUMBER" --squash --auto --delete-branch

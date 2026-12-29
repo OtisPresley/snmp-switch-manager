@@ -3,10 +3,8 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-41BDF5?logo=home-assistant&logoColor=white&style=flat)](https://www.home-assistant.io/)
 [![HACS Badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![HA installs](https://img.shields.io/badge/dynamic/json?url=https://analytics.home-assistant.io/custom_integrations.json&query=$.snmp_switch_manager.total&label=Installs&color=41BDF5)](https://analytics.home-assistant.io/custom_integrations.json)
-[![License: MIT](https://img.shields.io/badge/nse-MIT-e0b416.svg)](https://github.com/OtisPresley/snmp-switch-manager/blob/main/LICENSE)
-[![hassfest](https://img.shields.io/github/actions/workflow/status/OtisPresley/snmp-switch-manager/hassfest.yaml?branch=main&label=hassfest)](https://github.com/OtisPresley/snmp-switch-manager/actions/workflows/hassfest.yaml)
-[![HACS](https://img.shields.io/github/actions/workflow/status/OtisPresley/snmp-switch-manager/hacs.yaml?branch=main&label=HACS)](https://github.com/OtisPresley/snmp-switch-manager/actions/workflows/hacs.yaml)
-[![CI](https://img.shields.io/github/actions/workflow/status/OtisPresley/snmp-switch-manager/ci.yaml?branch=main&event=push)](https://github.com/OtisPresley/snmp-switch-manager/actions/workflows/ci.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-e0b416.svg)](https://github.com/OtisPresley/snmp-switch-manager/blob/main/LICENSE)
+[![CI / HACS / hassfest](https://img.shields.io/github/actions/workflow/status/OtisPresley/snmp-switch-manager/ci.yaml?branch=main&label=CI%20%2F%20HACS%20%2F%20hassfest)](https://github.com/OtisPresley/snmp-switch-manager/actions/workflows/ci.yaml)
 
 SNMP Switch Manager discovers and monitors SNMP-enabled managed switches and network devices, exposing each port to **Home Assistant** with live administrative control, operational status, descriptions, VLAN identification, and active power management. 
 
@@ -28,7 +26,7 @@ SNMP Switch Manager discovers and monitors SNMP-enabled managed switches and net
 - [⚡ Active Port & PoE Control](#-active-port--poe-control)
 - [🏷️ Services](#️-services)
 - [🔧 Troubleshooting & Support](#-troubleshooting--support)
-- [🛣️ Roadmap & Changelog](#️-roadmap--changelog)
+- [💬 Community & Project Links](#-community--project-links)
 
 ---
 

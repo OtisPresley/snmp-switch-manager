@@ -3,7 +3,9 @@
     "error": {
       "cannot_connect": "Impossibile connettersi o timeout SNMP",
       "required": "Obbligatorio",
-      "invalid_password_length": "La password deve essere di 8–31 caratteri"
+      "invalid_password_length": "La password deve essere di 8–31 caratteri",
+      "invalid_auth": "Credenziali SNMP non valide",
+      "unknown": "Errore imprevisto"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,7 +100,23 @@
         },
         "description": "Fornisci le credenziali SNMP v3.\n\n- **Protocollo di autenticazione:** HMAC-SHA o HMAC-MD5\n- **Protocollo di privacy:** AES-128, CBC-DES o Nessuno (dipende dal dispositivo)\n\nMolti dispositivi richiedono password tra 8 e 31 caratteri e possono rifiutare caratteri speciali.",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "Community SNMP (RW per scrivere alias)",
+          "snmpv3_username": "Nome utente SNMPv3",
+          "snmpv3_auth_protocol": "Protocollo di autenticazione",
+          "snmpv3_auth_password": "Password di autenticazione",
+          "snmpv3_priv_protocol": "Protocollo privacy",
+          "snmpv3_priv_password": "Password privacy"
+        },
+        "description": "Autenticazione SNMP non riuscita per **{host}**. Inserisci le credenziali aggiornate per ripristinare la connettività.",
+        "title": "Riautentica switch SNMP"
       }
+    },
+    "abort": {
+      "already_configured": "Il dispositivo è già configurato",
+      "reauth_successful": "Riautenticazione riuscita"
     }
   },
   "options": {
@@ -415,7 +433,8 @@
           "included_interfaces": "Interfacce incluse",
           "interface_name_rules": "Regole nome interfaccia",
           "interface_ip_display": "Visualizzazione IP interfaccia",
-          "submit_community_interface_rule": "Invia filtro/token alla community"
+          "submit_community_interface_rule": "Invia filtro/token alla community",
+          "interface_errors": "Errori interfaccia"
         },
         "title": "Gestisci interfacce"
       },
@@ -638,6 +657,85 @@
         },
         "description": "👉 **[📘 Leggi la guida alla sovrascrittura del MAC base]({custom_oid_guide_url})**\n\nSovrascrivi l'OID MAC base per questo dispositivo. Lascia questo campo vuoto per utilizzare il rilevamento automatico o cancellare una sovrascrittura esistente.\n\n### Voci del database esistenti:\n{existing_entries}",
         "title": "Sovrascrivi MAC base"
+      },
+      "interface_errors": {
+        "description": "Raccogli i contatori degli errori per interfaccia (ifInErrors / ifOutErrors) e i pacchetti scartati opzionali (ifInDiscards / ifOutDiscards).",
+        "menu_options": {
+          "interface_errors_enable_disable": "Abilita / Disabilita",
+          "interface_errors_poll_interval": "Intervallo di polling",
+          "interface_errors_include_rules": "Regole di inclusione",
+          "interface_errors_exclude_rules": "Regole di esclusione",
+          "interface_errors_icons": "Icone",
+          "interface_errors_oid_override": "Override OID e condivisione",
+          "back_to_manage_interfaces": "Indietro"
+        },
+        "title": "Errori interfaccia"
+      },
+      "interface_errors_enable_disable": {
+        "data": {
+          "enable_interface_error_sensors": "Abilita contatori errori interfaccia",
+          "if_errors_mode": "Dati errori interfaccia come",
+          "if_errors_include_discards": "Raccogli anche gli scarti interfaccia (ifInDiscards / ifOutDiscards)",
+          "back_to_menu": "Torna indietro (annulla modifiche)"
+        },
+        "description": "Abilita la raccolta degli errori di interfaccia per questo dispositivo.\n\nSe scegli Attributi, i conteggi degli errori vengono aggiunti alle entità porta (senza cronologia).\nSe scegli Sensori, vengono creati sensori diagnostici separati (con cronologia).",
+        "title": "Errori interfaccia"
+      },
+      "interface_errors_poll_interval": {
+        "data": {
+          "if_errors_poll_interval": "Intervallo di polling (secondi)",
+          "back_to_menu": "Torna indietro (annulla modifiche)"
+        },
+        "description": "Imposta l'intervallo di polling per i contatori di errori e scarti dell'interfaccia.",
+        "title": "Intervallo di polling errori interfaccia"
+      },
+      "interface_errors_include_rules": {
+        "data": {
+          "rule_action": "Azione",
+          "rule_existing": "Regola esistente (per Modifica/Rimuovi)",
+          "rule_match": "Corrispondenza",
+          "rule_value": "Testo",
+          "back_to_menu": "Torna indietro (annulla modifiche)"
+        },
+        "description": "Raccogli i contatori degli errori solo per le interfacce che corrispondono a queste regole (lascia vuoto per tutte le interfacce consentite).\n\nRegole attuali:\n{current}",
+        "title": "Regole di inclusione errori interfaccia"
+      },
+      "interface_errors_exclude_rules": {
+        "data": {
+          "rule_action": "Azione",
+          "rule_existing": "Regola esistente (per Modifica/Rimuovi)",
+          "rule_match": "Corrispondenza",
+          "rule_value": "Testo",
+          "back_to_menu": "Torna indietro (annulla modifiche)"
+        },
+        "description": "Escludi le interfacce che corrispondono a queste regole dalla raccolta degli errori (l'esclusione ha sempre la precedenza).\n\nRegole attuali:\n{current}",
+        "title": "Regole di esclusione errori interfaccia"
+      },
+      "interface_errors_icons": {
+        "data": {
+          "if_errors_rx_icon": "Icona errori RX",
+          "if_errors_tx_icon": "Icona errori TX",
+          "if_errors_rx_discards_icon": "Icona scarti RX",
+          "if_errors_tx_discards_icon": "Icona scarti TX",
+          "back_to_menu": "Torna indietro (annulla modifiche)"
+        },
+        "description": "Override opzionali delle icone MDI (es. mdi:alert-circle-outline). Lascia vuoto per usare i valori predefiniti.",
+        "title": "Icone errori interfaccia"
+      },
+      "interface_errors_oid_override": {
+        "data": {
+          "oid_in_errors": "OID errori in ingresso (ifInErrors)",
+          "oid_out_errors": "OID errori in uscita (ifOutErrors)",
+          "oid_in_discards": "OID scarti in ingresso (ifInDiscards)",
+          "oid_out_discards": "OID scarti in uscita (ifOutDiscards)",
+          "vendor": "Fornitore",
+          "description": "Descrizione",
+          "attestation": "Confermo che questi OID sono stati testati e funzionano su questo fornitore/dispositivo",
+          "share_with_community": "Condividi con la community (invia PR su GitHub)",
+          "back_to_menu": "Torna indietro (annulla modifiche)"
+        },
+        "description": "Ignora gli OID di errore/scarto IF-MIB se la tua piattaforma utilizza OID non standard. Lascia vuoti tutti i campi OID per cancellare l'override.\n\n**Voci esistenti nel database:**\n{existing_entries}",
+        "title": "Override OID errori interfaccia"
       }
     }
   },
@@ -658,6 +756,112 @@
       "options": {
         "attributes": "Attributi (senza cronologia)",
         "sensors": "Sensori (cronologia)"
+      }
+    },
+    "interface_errors_data_as": {
+      "options": {
+        "attributes": "Attributi (senza cronologia)",
+        "sensors": "Sensori (cronologia)"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "Imposta descrizione porta",
+      "description": "Aggiorna ifAlias/descrizione di una porta dello switch tramite SNMP",
+      "fields": {
+        "entity_id": {
+          "name": "Entità interruttore porta",
+          "description": "L'entità porta dell'interfaccia dello switch da aggiornare"
+        },
+        "description": {
+          "name": "Descrizione",
+          "description": "Nuova descrizione testuale per la porta"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "Imposta nome di sistema",
+      "description": "Aggiorna sysName dello switch tramite SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo switch",
+          "description": "Il dispositivo switch da aggiornare"
+        },
+        "value": {
+          "name": "Valore",
+          "description": "Il nuovo nome di sistema"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "Imposta contatto di sistema",
+      "description": "Aggiorna sysContact dello switch tramite SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo switch",
+          "description": "Il dispositivo switch da aggiornare"
+        },
+        "value": {
+          "name": "Valore",
+          "description": "Il nuovo contatto di sistema (es. nome/email)"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "Imposta posizione di sistema",
+      "description": "Aggiorna sysLocation dello switch tramite SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo switch",
+          "description": "Il dispositivo switch da aggiornare"
+        },
+        "value": {
+          "name": "Valore",
+          "description": "La nuova posizione fisica"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "Imposta stato amministrativo PoE della porta",
+      "description": "Abilita o disabilita il PoE su una porta specifica",
+      "fields": {
+        "entity_id": {
+          "name": "Entità interruttore porta PoE",
+          "description": "L'entità interruttore PoE da aggiornare (es. switch.switch_gi1_0_1_poe)"
+        },
+        "state": {
+          "name": "Stato",
+          "description": "Lo stato amministrativo PoE"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "Imposta priorità PoE della porta",
+      "description": "Imposta l'allocazione della priorità di alimentazione PoE su una porta specifica",
+      "fields": {
+        "entity_id": {
+          "name": "Entità selezione priorità PoE porta",
+          "description": "L'entità di selezione priorità PoE da aggiornare (es. select.switch_gi1_0_1_poe_priority)"
+        },
+        "priority": {
+          "name": "Priorità",
+          "description": "Il livello di priorità di alimentazione PoE"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "Imposta stato amministrativo della porta",
+      "description": "Abilita o disabilita una porta standard dello switch (imposta lo stato amministrativo del collegamento su Up/Down)",
+      "fields": {
+        "entity_id": {
+          "name": "Entità interruttore porta",
+          "description": "L'entità porta dell'interfaccia dello switch da aggiornare (es. switch.switch1_gi1_0_1)"
+        },
+        "state": {
+          "name": "Stato",
+          "description": "Lo stato amministrativo della porta (Up o Down)"
+        }
       }
     }
   },

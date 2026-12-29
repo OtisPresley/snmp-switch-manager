@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import CONF_FEATURE_OVERRIDES
@@ -13,7 +13,7 @@ from ..config_flow import _is_valid_numeric_oid, _normalize_oid, OID_FIELDS
 class OverridesBasicMixin:
     """Mixin for OptionsFlowHandler to handle basic feature overrides (Device Info, CPU, Memory)."""
 
-    async def async_step_feature_overrides(self, user_input=None) -> FlowResult:
+    async def async_step_feature_overrides(self, user_input=None) -> ConfigFlowResult:
         """Manage feature OID overrides."""
         return self.async_show_menu(
             step_id="feature_overrides",
@@ -34,13 +34,13 @@ class OverridesBasicMixin:
             ],
         )
 
-    async def async_step_override_device_info(self, user_input=None) -> FlowResult:
+    async def async_step_override_device_info(self, user_input=None) -> ConfigFlowResult:
         """Override Device Info OIDs."""
         errors: dict[str, str] = {}
         overrides_all = dict(self._options.get(CONF_FEATURE_OVERRIDES, {}) or {})
         defaults = overrides_all.get("device_info", {})
         
-        db = self._get_database()
+        db = await self._async_get_database()
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -184,12 +184,13 @@ class OverridesBasicMixin:
             errors=errors,
         )
 
-    async def async_step_override_cpu(self, user_input=None) -> FlowResult:
+    async def async_step_override_cpu(self, user_input=None) -> ConfigFlowResult:
         """Override CPU OID."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("cpu")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -323,12 +324,13 @@ class OverridesBasicMixin:
             errors=errors,
         )
 
-    async def async_step_override_memory(self, user_input=None) -> FlowResult:
+    async def async_step_override_memory(self, user_input=None) -> ConfigFlowResult:
         """Override Memory OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("memory")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])

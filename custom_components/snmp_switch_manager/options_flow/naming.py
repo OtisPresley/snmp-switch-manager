@@ -4,7 +4,7 @@ import re
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import (
@@ -16,7 +16,7 @@ from ..const import (
 class InterfacesNamingMixin:
     """Mixin for OptionsFlowHandler to handle port rename and naming rules steps."""
 
-    async def async_step_port_name_rules(self, user_input=None) -> FlowResult:
+    async def async_step_port_name_rules(self, user_input=None) -> ConfigFlowResult:
         """Menu for managing port display name rules."""
         return self.async_show_menu(
             step_id="port_name_rules",
@@ -28,7 +28,7 @@ class InterfacesNamingMixin:
             ],
         )
 
-    async def async_step_port_rename_custom(self, user_input=None) -> FlowResult:
+    async def async_step_port_rename_custom(self, user_input=None) -> ConfigFlowResult:
         """Manage Custom Rename Rules using the standard rule dialog."""
         STEP_ID = "port_rename_custom"
 
@@ -200,7 +200,7 @@ class InterfacesNamingMixin:
             }
         )
 
-    async def async_step_port_rename_custom_add(self, user_input=None) -> FlowResult:
+    async def async_step_port_rename_custom_add(self, user_input=None) -> ConfigFlowResult:
         """Add a custom port rename regex rule."""
         errors: dict[str, str] = {}
 
@@ -233,7 +233,7 @@ class InterfacesNamingMixin:
         )
         return self.async_show_form(step_id="port_rename_custom_add", data_schema=schema, errors=errors)
 
-    async def async_step_port_rename_custom_edit(self, user_input=None) -> FlowResult:
+    async def async_step_port_rename_custom_edit(self, user_input=None) -> ConfigFlowResult:
         """Edit an existing custom port rename regex rule."""
         rules = list(self._options.get(CONF_PORT_RENAME_USER_RULES, []) or [])
         labels: dict[str, int] = {}
@@ -287,7 +287,7 @@ class InterfacesNamingMixin:
             }
         )
 
-    async def async_step_port_rename_custom_remove(self, user_input=None) -> FlowResult:
+    async def async_step_port_rename_custom_remove(self, user_input=None) -> ConfigFlowResult:
         """Remove a custom port rename rule."""
         rules = list(self._options.get(CONF_PORT_RENAME_USER_RULES) or [])
 
@@ -332,12 +332,12 @@ class InterfacesNamingMixin:
             description_placeholders={"current_rules": "\n".join(lines) if lines else "• (none)"},
         )
 
-    async def async_step_port_rename_defaults(self, user_input=None) -> FlowResult:
+    async def async_step_port_rename_defaults(self, user_input=None) -> ConfigFlowResult:
         """Enable/disable built-in display name rules for this device."""
         current_disabled: list[str] = list(self._options.get(CONF_PORT_RENAME_DISABLED_DEFAULT_IDS, []) or [])
         options_map: dict[str, str] = {}
 
-        db = self._get_database()
+        db = await self._async_get_database()
         default_rules = db.get("rename_rules", {}).get("rename_rules", [])
         for r in default_rules:
             rid = str(r.get("id") or "").strip()
@@ -390,7 +390,7 @@ class InterfacesNamingMixin:
             description_placeholders={"rules": rules_text},
         )
 
-    async def async_step_port_rename_restore_defaults(self, user_input=None) -> FlowResult:
+    async def async_step_port_rename_restore_defaults(self, user_input=None) -> ConfigFlowResult:
         """Restore built-in default port rename rules (re-enable all)."""
         self._options.pop(CONF_PORT_RENAME_DISABLED_DEFAULT_IDS, None)
         self._apply_options()

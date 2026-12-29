@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import CONF_ICON_RULES
@@ -77,7 +77,7 @@ class InterfacesIconsMixin:
             }
         )
 
-    async def _step_icon_rules(self, user_input) -> FlowResult:
+    async def _step_icon_rules(self, user_input) -> ConfigFlowResult:
         if user_input.get("back_to_menu"):
             return await self.async_step_manage_interfaces()
 

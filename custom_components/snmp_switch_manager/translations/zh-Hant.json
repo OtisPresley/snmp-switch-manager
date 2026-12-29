@@ -3,7 +3,9 @@
     "error": {
       "cannot_connect": "無法連線或 SNMP 逾時",
       "required": "必填",
-      "invalid_password_length": "密碼長度必須為 8–31 個字元"
+      "invalid_password_length": "密碼長度必須為 8–31 個字元",
+      "invalid_auth": "無效的 SNMP 憑證",
+      "unknown": "意外錯誤"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,7 +100,23 @@
         },
         "description": "提供 SNMP v3 憑據。\n\n- **驗證協定：** HMAC-SHA 或 HMAC-MD5\n- **加密協定：** AES-128、CBC-DES 或 None（無）（取決於設備）\n\n許多設備要求密碼長度在 8 至 31 個字元之間，且可能不支援特殊字元。",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "SNMP 社群字串（讀寫社群字串用於寫入別名）",
+          "snmpv3_username": "SNMPv3 用戶名稱",
+          "snmpv3_auth_protocol": "驗證協定",
+          "snmpv3_auth_password": "驗證密碼",
+          "snmpv3_priv_protocol": "加密協定",
+          "snmpv3_priv_password": "加密密碼"
+        },
+        "description": "**{host}** 的 SNMP 驗證失敗。請輸入更新後的憑證以恢復連線。",
+        "title": "重新驗證 SNMP 交換器"
       }
+    },
+    "abort": {
+      "already_configured": "設備已設定",
+      "reauth_successful": "重新驗證成功"
     }
   },
   "options": {
@@ -415,7 +433,8 @@
           "excluded_interfaces": "排除的介面",
           "included_interfaces": "包含的介面",
           "interface_name_rules": "介面命名規則",
-          "interface_ip_display": "介面 IP 顯示"
+          "interface_ip_display": "介面 IP 顯示",
+          "interface_errors": "介面錯誤"
         },
         "title": "管理介面"
       },
@@ -638,6 +657,85 @@
         },
         "description": "👉 **[📘 閱讀基礎 MAC 覆寫指南]({custom_oid_guide_url})**\n\n覆寫此設備的基礎 MAC OID。留空此欄位以使用自動偵測或清除現有覆寫。\n\n### 資料庫現有條目：\n{existing_entries}",
         "title": "覆寫基礎 MAC"
+      },
+      "interface_errors": {
+        "description": "收集每個介面的錯誤計數器（ifInErrors / ifOutErrors）以及選用的捨棄封包計數器（ifInDiscards / ifOutDiscards）。",
+        "menu_options": {
+          "interface_errors_enable_disable": "啟用 / 禁用",
+          "interface_errors_poll_interval": "輪詢間隔",
+          "interface_errors_include_rules": "包含規則",
+          "interface_errors_exclude_rules": "排除規則",
+          "interface_errors_icons": "圖示",
+          "interface_errors_oid_override": "OID 覆寫與分享",
+          "back_to_manage_interfaces": "返回"
+        },
+        "title": "介面錯誤"
+      },
+      "interface_errors_enable_disable": {
+        "data": {
+          "enable_interface_error_sensors": "啟用介面錯誤計數器",
+          "if_errors_mode": "介面錯誤資料作為",
+          "if_errors_include_discards": "同時收集介面捨棄封包（ifInDiscards / ifOutDiscards）",
+          "back_to_menu": "返回（放棄變更）"
+        },
+        "description": "為此設備啟用介面錯誤資料收集。\n\n如果選擇「屬性」，錯誤計數將新增至埠實體中（無歷史記錄）。\n如果選擇「感測器」，將建立獨立的診斷感測器（包含歷史記錄）。",
+        "title": "介面錯誤"
+      },
+      "interface_errors_poll_interval": {
+        "data": {
+          "if_errors_poll_interval": "輪詢間隔（秒）",
+          "back_to_menu": "返回（放棄變更）"
+        },
+        "description": "設定介面錯誤與捨棄封包計數器的輪詢間隔。",
+        "title": "介面錯誤輪詢間隔"
+      },
+      "interface_errors_include_rules": {
+        "data": {
+          "rule_action": "動作",
+          "rule_existing": "現有規則（用於編輯/移除）",
+          "rule_match": "比對類型",
+          "rule_value": "文字",
+          "back_to_menu": "返回（放棄變更）"
+        },
+        "description": "僅對符合這些規則的介面收集介面錯誤計數器（留空則表示所有允許的介面）。\n\n目前規則：\n{current}",
+        "title": "介面錯誤包含規則"
+      },
+      "interface_errors_exclude_rules": {
+        "data": {
+          "rule_action": "動作",
+          "rule_existing": "現有規則（用於編輯/移除）",
+          "rule_match": "比對類型",
+          "rule_value": "文字",
+          "back_to_menu": "返回（放棄變更）"
+        },
+        "description": "從介面錯誤收集中排除符合這些規則的介面（排除規則始終優先）。\n\n目前規則：\n{current}",
+        "title": "介面錯誤排除規則"
+      },
+      "interface_errors_icons": {
+        "data": {
+          "if_errors_rx_icon": "接收錯誤圖示",
+          "if_errors_tx_icon": "傳送錯誤圖示",
+          "if_errors_rx_discards_icon": "接收捨棄圖示",
+          "if_errors_tx_discards_icon": "傳送捨棄圖示",
+          "back_to_menu": "返回（放棄變更）"
+        },
+        "description": "選填的 MDI 圖示覆寫（例如 mdi:alert-circle-outline）。留空則使用預設值。",
+        "title": "介面錯誤圖示"
+      },
+      "interface_errors_oid_override": {
+        "data": {
+          "oid_in_errors": "入站錯誤 OID (ifInErrors)",
+          "oid_out_errors": "出站錯誤 OID (ifOutErrors)",
+          "oid_in_discards": "入站捨棄 OID (ifInDiscards)",
+          "oid_out_discards": "出站捨棄 OID (ifOutDiscards)",
+          "vendor": "廠商",
+          "description": "描述",
+          "attestation": "我確認這些 OID 已在此廠商/設備上測試並正常運作",
+          "share_with_community": "與社群分享（提交 GitHub PR）",
+          "back_to_menu": "返回（放棄變更）"
+        },
+        "description": "若您的平台使用非標準 OID，請覆寫 IF-MIB 錯誤/捨棄 OID。將所有 OID 欄位留空即可清除覆寫。\n\n**資料庫現有條目：**\n{existing_entries}",
+        "title": "介面錯誤 OID 覆寫"
       }
     }
   },
@@ -658,6 +756,112 @@
       "options": {
         "attributes": "屬性（無歷史記錄）",
         "sensors": "感測器（歷史記錄）"
+      }
+    },
+    "interface_errors_data_as": {
+      "options": {
+        "attributes": "屬性（無歷史記錄）",
+        "sensors": "感測器（歷史記錄）"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "設定埠描述",
+      "description": "透過 SNMP 更新交換器埠的 ifAlias/描述",
+      "fields": {
+        "entity_id": {
+          "name": "埠開關實體",
+          "description": "要更新的交換器介面埠實體"
+        },
+        "description": {
+          "name": "描述",
+          "description": "埠的新文字描述"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "設定系統名稱",
+      "description": "透過 SNMP SET 更新交換器的 sysName",
+      "fields": {
+        "device_id": {
+          "name": "交換器設備",
+          "description": "要更新的交換器設備"
+        },
+        "value": {
+          "name": "值",
+          "description": "新的系統名稱"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "設定系統聯絡人",
+      "description": "透過 SNMP SET 更新交換器的 sysContact",
+      "fields": {
+        "device_id": {
+          "name": "交換器設備",
+          "description": "要更新的交換器設備"
+        },
+        "value": {
+          "name": "值",
+          "description": "新的系統聯絡人（例如姓名/電子郵件）"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "設定系統位置",
+      "description": "透過 SNMP SET 更新交換器的 sysLocation",
+      "fields": {
+        "device_id": {
+          "name": "交換器設備",
+          "description": "要更新的交換器設備"
+        },
+        "value": {
+          "name": "值",
+          "description": "新的實體位置"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "設定 PoE 埠管理狀態",
+      "description": "在指定埠上啟用或禁用 PoE",
+      "fields": {
+        "entity_id": {
+          "name": "PoE 埠開關實體",
+          "description": "要更新的 PoE 開關實體（例如 switch.switch_gi1_0_1_poe）"
+        },
+        "state": {
+          "name": "狀態",
+          "description": "PoE 管理狀態"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "設定 PoE 埠優先權",
+      "description": "在指定埠上設定 PoE 供電優先權分配",
+      "fields": {
+        "entity_id": {
+          "name": "PoE 埠優先權選擇實體",
+          "description": "要更新的 PoE 優先權選擇實體（例如 select.switch_gi1_0_1_poe_priority）"
+        },
+        "priority": {
+          "name": "優先權",
+          "description": "PoE 供電優先權等級"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "設定埠管理狀態",
+      "description": "啟用或禁用標準交換器埠（將連線管理狀態設為 Up/Down）",
+      "fields": {
+        "entity_id": {
+          "name": "埠開關實體",
+          "description": "要更新的交換器介面埠實體（例如 switch.switch1_gi1_0_1）"
+        },
+        "state": {
+          "name": "狀態",
+          "description": "埠管理狀態（Up 或 Down）"
+        }
       }
     }
   },

@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import CONF_FEATURE_OVERRIDES
@@ -13,12 +13,13 @@ from ..config_flow import _is_valid_numeric_oid, _normalize_oid
 class OverridesTopologyMixin:
     """Mixin for OptionsFlowHandler to handle topology-related OID overrides (LLDP, FDB, ARP, Base MAC)."""
 
-    async def async_step_override_lldp(self, user_input=None) -> FlowResult:
+    async def async_step_override_lldp(self, user_input=None) -> ConfigFlowResult:
         """Override LLDP OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("lldp")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -132,12 +133,13 @@ class OverridesTopologyMixin:
             errors=errors,
         )
 
-    async def async_step_override_fdb(self, user_input=None) -> FlowResult:
+    async def async_step_override_fdb(self, user_input=None) -> ConfigFlowResult:
         """Override FDB OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("fdb")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -251,12 +253,13 @@ class OverridesTopologyMixin:
             errors=errors,
         )
 
-    async def async_step_override_arp(self, user_input=None) -> FlowResult:
+    async def async_step_override_arp(self, user_input=None) -> ConfigFlowResult:
         """Override ARP OID."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("arp")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -363,12 +366,13 @@ class OverridesTopologyMixin:
             errors=errors,
         )
 
-    async def async_step_override_base_mac(self, user_input=None) -> FlowResult:
+    async def async_step_override_base_mac(self, user_input=None) -> ConfigFlowResult:
         """Override Base MAC OID."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("base_mac")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])

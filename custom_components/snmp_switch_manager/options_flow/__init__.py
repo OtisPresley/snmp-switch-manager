@@ -5,7 +5,7 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import (
@@ -30,7 +30,7 @@ from ..const import (
     SNMPV3_AUTH_MD5,
     SNMPV3_PRIV_NONE,
 )
-from ..config_flow import SNMPV3_PRIVACY_SELECTOR, load_database
+from ..config_flow import PASSWORD_SELECTOR, SNMPV3_PRIVACY_SELECTOR, load_database
 
 from .interfaces import InterfacesOptionsMixin
 from .naming import InterfacesNamingMixin
@@ -66,12 +66,15 @@ class OptionsFlowHandler(
         self._options: dict = dict(config_entry.options)
         self._database = None
 
-    def _get_database(self) -> dict:
-        """Lazy-load and cache database JSON files to avoid repetitive parsing."""
+    async def _async_get_database(self) -> dict:
+        """Load and cache database JSON files on the executor."""
         if self._database is None:
-            _LOGGER.warning("Synchronous database load in options flow - pre-loading should occur in async_step_init")
-            self._database = load_database()
+            self._database = await self.hass.async_add_executor_job(load_database)
         return self._database
+
+    def _get_database(self) -> dict:
+        """Return the pre-loaded in-memory database cache."""
+        return self._database if self._database is not None else {}
 
     def _get_device_vendor(self) -> str:
         """Resolve the active vendor name for the device."""
@@ -321,14 +324,14 @@ class OptionsFlowHandler(
         ])
         return "".join(html_lines)
 
-    async def async_step_device_options(self, user_input=None) -> FlowResult:
+    async def async_step_device_options(self, user_input=None) -> ConfigFlowResult:
         """Top-level Device Options menu."""
         return await self.async_step_init(user_input)
 
-    async def async_step_init(self, user_input=None) -> FlowResult:
+    async def async_step_init(self, user_input=None) -> ConfigFlowResult:
         """Manage the options."""
         if self._database is None:
-            self._database = await self.hass.async_add_executor_job(load_database)
+            await self._async_get_database()
         return self.async_show_menu(
             step_id="device_options",
             menu_options=[
@@ -344,7 +347,7 @@ class OptionsFlowHandler(
         """Return to the previous/top-level menu."""
         return await self.async_step_init()
 
-    async def async_step_connection_and_naming_overrides(self, user_input=None) -> FlowResult:
+    async def async_step_connection_and_naming_overrides(self, user_input=None) -> ConfigFlowResult:
         """Per-device connection overrides."""
         errors: dict[str, str] = {}
 
@@ -486,7 +489,7 @@ class OptionsFlowHandler(
                 vol.Optional(
                     CONF_SNMPV3_AUTH_PASSWORD,
                     default=str(self._options.get(CONF_SNMPV3_AUTH_PASSWORD, self._entry.data.get(CONF_SNMPV3_AUTH_PASSWORD, ""))),
-                ): str,
+                ): PASSWORD_SELECTOR,
                 vol.Optional(
                     CONF_SNMPV3_PRIV_PROTOCOL,
                     default=str(self._options.get(CONF_SNMPV3_PRIV_PROTOCOL, self._entry.data.get(CONF_SNMPV3_PRIV_PROTOCOL, SNMPV3_PRIV_NONE))),
@@ -494,7 +497,7 @@ class OptionsFlowHandler(
                 vol.Optional(
                     CONF_SNMPV3_PRIV_PASSWORD,
                     default=str(self._options.get(CONF_SNMPV3_PRIV_PASSWORD, self._entry.data.get(CONF_SNMPV3_PRIV_PASSWORD, ""))),
-                ): str,
+                ): PASSWORD_SELECTOR,
                 vol.Optional("back_to_menu", default=False): cv.boolean,
             }
         )
@@ -538,7 +541,7 @@ class OptionsFlowHandler(
         errors: dict[str, str] | None = None,
         description_placeholders: dict[str, str] | None = None,
         last_step: bool | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show a form with the required documentation placeholders."""
         return super().async_show_form(
             step_id=step_id,
@@ -555,7 +558,7 @@ class OptionsFlowHandler(
         *,
         description_placeholders: dict[str, str] | None = None,
         **kwargs,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show a menu with the required documentation placeholders."""
         return super().async_show_menu(
             description_placeholders=self._get_description_placeholders(

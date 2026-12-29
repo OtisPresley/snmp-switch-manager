@@ -108,10 +108,6 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
                 )
             ]
         )
-    else:
-        hass.http.register_static_path(
-            "/snmp_switch_manager_static", static_dir, cache_headers=False
-        )
     return True
 
 
@@ -398,14 +394,7 @@ async def async_setup_entry(
 
     await async_setup_db_updater(hass, entry)
 
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
-
-
-async def _async_update_listener(
-    hass: HomeAssistant, entry: SwitchManagerConfigEntry
-) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(
@@ -475,7 +464,15 @@ async def async_register_services(hass: HomeAssistant):
             return
 
         entry_id = None
-        for entry_id_cand in device.config_entries:
+        candidate_ids: list[str] = []
+        primary_id = getattr(device, "config_entry_id", None)
+        if primary_id:
+            candidate_ids.append(primary_id)
+        elif not hasattr(type(device), "config_entry_id"):
+            legacy_entries = getattr(device, "config_entries", None)
+            if legacy_entries:
+                candidate_ids.extend(legacy_entries)
+        for entry_id_cand in candidate_ids:
             config_entry = hass.config_entries.async_get_entry(entry_id_cand)
             if config_entry and config_entry.domain == DOMAIN:
                 entry_id = entry_id_cand

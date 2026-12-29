@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import (
@@ -27,7 +27,7 @@ from ..const import (
 class OverridesEnvMixin:
     """Mixin for OptionsFlowHandler to handle environmental sensor settings and PR submission steps."""
 
-    async def async_step_environmental_sensors(self, user_input=None) -> FlowResult:
+    async def async_step_environmental_sensors(self, user_input=None) -> ConfigFlowResult:
         """Environmental / PoE options."""
         return self.async_show_menu(
             step_id="environmental_sensors",
@@ -39,7 +39,7 @@ class OverridesEnvMixin:
             ],
         )
 
-    async def async_step_environmental_enable_disable(self, user_input=None) -> FlowResult:
+    async def async_step_environmental_enable_disable(self, user_input=None) -> ConfigFlowResult:
         """Enable/disable Environmental + PoE options."""
         if user_input is not None:
             if user_input.get("back_to_menu"):
@@ -98,7 +98,7 @@ class OverridesEnvMixin:
 
         return self.async_show_form(step_id="environmental_enable_disable", data_schema=schema)
 
-    async def async_step_poe_poll_interval(self, user_input=None) -> FlowResult:
+    async def async_step_poe_poll_interval(self, user_input=None) -> ConfigFlowResult:
         """Set PoE polling interval (seconds)."""
         if user_input is not None:
             if user_input.get("back_to_menu"):
@@ -118,7 +118,7 @@ class OverridesEnvMixin:
         )
         return self.async_show_form(step_id="poe_poll_interval", data_schema=schema)
 
-    async def async_step_environmental_poll_interval(self, user_input=None) -> FlowResult:
+    async def async_step_environmental_poll_interval(self, user_input=None) -> ConfigFlowResult:
         """Set Environmental polling interval (seconds)."""
         if user_input is not None:
             if user_input.get("back_to_menu"):
@@ -138,7 +138,7 @@ class OverridesEnvMixin:
         )
         return self.async_show_form(step_id="environmental_poll_interval", data_schema=schema)
 
-    async def async_step_ask_pr(self, user_input=None) -> FlowResult:
+    async def async_step_ask_pr(self, user_input=None) -> ConfigFlowResult:
         """Ask if user wants to submit PR."""
         if user_input is not None:
             if user_input.get("submit"):
@@ -150,14 +150,14 @@ class OverridesEnvMixin:
             data_schema=vol.Schema({vol.Required("submit", default=True): cv.boolean}),
         )
 
-    async def async_step_submit_pr(self, user_input=None) -> FlowResult:
+    async def async_step_submit_pr(self, user_input=None) -> ConfigFlowResult:
         """Show GitHub device auth code and wait for user to confirm they have authorized."""
         errors: dict[str, str] = {}
 
         # Ensure we have a device code
         if not hasattr(self, "_device_code") or not self._device_code:
             from ..github import request_device_code, GITHUB_CLIENT_ID
-            data = await request_device_code(GITHUB_CLIENT_ID)
+            data = await request_device_code(self.hass, GITHUB_CLIENT_ID)
             if data:
                 self._device_code = data.get("device_code")
                 self._user_code = data.get("user_code")
@@ -176,6 +176,7 @@ class OverridesEnvMixin:
             if user_input.get("authorized"):
                 from ..github import poll_for_token, GITHUB_CLIENT_ID
                 token = await poll_for_token(
+                    self.hass,
                     GITHUB_CLIENT_ID,
                     getattr(self, "_device_code", ""),
                     interval=1,
@@ -203,7 +204,7 @@ class OverridesEnvMixin:
             errors=errors,
         )
 
-    async def async_step_create_pr(self, user_input=None) -> FlowResult:
+    async def async_step_create_pr(self, user_input=None) -> ConfigFlowResult:
         """Create PR and show result. user_input dismisses the result screen."""
         if user_input is not None:
             # Clear community PR state
@@ -236,7 +237,7 @@ class OverridesEnvMixin:
             )
 
         from ..github import submit_override
-        success = await submit_override(token, feature, overrides)
+        success = await submit_override(self.hass, token, feature, overrides)
 
         if success:
             status = "Successfully created Pull Request on GitHub! Thank you for contributing."
@@ -249,7 +250,7 @@ class OverridesEnvMixin:
             description_placeholders={"status": status},
         )
 
-    async def async_step_github_connection_error(self, user_input=None) -> FlowResult:
+    async def async_step_github_connection_error(self, user_input=None) -> ConfigFlowResult:
         """Show error when connection to GitHub fails."""
         if user_input is not None:
             if hasattr(self, "_community_pr_feature"):

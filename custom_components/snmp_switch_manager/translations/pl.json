@@ -3,7 +3,9 @@
     "error": {
       "cannot_connect": "Nie można nawiązać połączenia lub przekroczono limit czasu SNMP",
       "required": "Wymagane",
-      "invalid_password_length": "Hasło musi mieć od 8 do 31 znaków"
+      "invalid_password_length": "Hasło musi mieć od 8 do 31 znaków",
+      "invalid_auth": "Nieprawidłowe dane uwierzytelniające SNMP",
+      "unknown": "Nieoczekiwany błąd"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,7 +100,23 @@
         },
         "description": "Podaj poświadczenia SNMP v3.\n\n- **Protokół uwierzytelniania:** HMAC-SHA lub HMAC-MD5\n- **Protokół szyfrowania:** AES-128, CBC-DES lub brak (zależy od urządzenia)\n\nWiele urządzeń wymaga haseł o długości od 8 do 31 znaków i może odrzucać znaki specjalne.",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "Ciąg community SNMP (RW do zapisu aliasów)",
+          "snmpv3_username": "Nazwa użytkownika SNMPv3",
+          "snmpv3_auth_protocol": "Protokół uwierzytelniania",
+          "snmpv3_auth_password": "Hasło uwierzytelniania",
+          "snmpv3_priv_protocol": "Protokół szyfrowania",
+          "snmpv3_priv_password": "Hasło szyfrowania"
+        },
+        "description": "Uwierzytelnianie SNMP nie powiodło się dla **{host}**. Wprowadź zaktualizowane dane uwierzytelniające, aby przywrócić połączenie.",
+        "title": "Ponowne uwierzytelnianie przełącznika SNMP"
       }
+    },
+    "abort": {
+      "already_configured": "Urządzenie jest już skonfigurowane",
+      "reauth_successful": "Ponowne uwierzytelnianie zakończyło się sukcesem"
     }
   },
   "options": {
@@ -415,7 +433,8 @@
           "excluded_interfaces": "Wykluczone interfejsy",
           "included_interfaces": "Uwzględnione interfejsy",
           "interface_name_rules": "Reguły nazw interfejsów",
-          "interface_ip_display": "Wyświetlanie IP interfejsu"
+          "interface_ip_display": "Wyświetlanie IP interfejsu",
+          "interface_errors": "Błędy interfejsów"
         },
         "title": "Zarządzaj interfejsami"
       },
@@ -638,6 +657,85 @@
         },
         "description": "👉 **[📘 Przeczytaj Poradnik nadpisywania bazowego adresu MAC]({custom_oid_guide_url})**\n\nNadpisz OID bazowego adresu MAC dla tego urządzenia. Zostaw to pole puste, aby użyć automatycznego wykrywania lub wyczyścić istniejące nadpisanie.\n\n### Istniejące wpisy w bazie danych:\n{existing_entries}",
         "title": "Nadpisz bazowy adres MAC"
+      },
+      "interface_errors": {
+        "description": "Zbieraj liczniki błędów dla poszczególnych interfejsów (ifInErrors / ifOutErrors) oraz opcjonalnie odrzucone pakiety (ifInDiscards / ifOutDiscards).",
+        "menu_options": {
+          "interface_errors_enable_disable": "Włącz / Wyłącz",
+          "interface_errors_poll_interval": "Interwał odpytywania",
+          "interface_errors_include_rules": "Reguły uwzględniania",
+          "interface_errors_exclude_rules": "Reguły wykluczania",
+          "interface_errors_icons": "Ikony",
+          "interface_errors_oid_override": "Nadpisanie OID i udostępnianie",
+          "back_to_manage_interfaces": "Wstecz"
+        },
+        "title": "Błędy interfejsów"
+      },
+      "interface_errors_enable_disable": {
+        "data": {
+          "enable_interface_error_sensors": "Włącz liczniki błędów interfejsów",
+          "if_errors_mode": "Dane o błędach interfejsów jako",
+          "if_errors_include_discards": "Zbieraj również odrzucone pakiety interfejsów (ifInDiscards / ifOutDiscards)",
+          "back_to_menu": "Wstecz (odrzuć zmiany)"
+        },
+        "description": "Włącz zbieranie błędów interfejsów dla tego urządzenia.\n\nJeśli wybierzesz Atrybuty, liczby błędów zostaną dodane do encji portów (brak historii).\nJeśli wybierzesz Sensory, zostaną utworzone osobne sensory diagnostyczne (z historią).",
+        "title": "Błędy interfejsów"
+      },
+      "interface_errors_poll_interval": {
+        "data": {
+          "if_errors_poll_interval": "Interwał odpytywania (sekundy)",
+          "back_to_menu": "Wstecz (odrzuć zmiany)"
+        },
+        "description": "Ustaw interwał odpytywania dla liczników błędów i odrzuceń interfejsów.",
+        "title": "Interwał odpytywania błędów interfejsów"
+      },
+      "interface_errors_include_rules": {
+        "data": {
+          "rule_action": "Akcja",
+          "rule_existing": "Istniejąca reguła (do Edycji/Usunięcia)",
+          "rule_match": "Dopasowanie",
+          "rule_value": "Tekst",
+          "back_to_menu": "Wstecz (odrzuć zmiany)"
+        },
+        "description": "Zbieraj liczniki błędów tylko dla interfejsów pasujących do tych reguł (zostaw puste dla wszystkich dozwolonych interfejsów).\n\nBieżące reguły:\n{current}",
+        "title": "Reguły uwzględniania błędów interfejsów"
+      },
+      "interface_errors_exclude_rules": {
+        "data": {
+          "rule_action": "Akcja",
+          "rule_existing": "Istniejąca reguła (do Edycji/Usunięcia)",
+          "rule_match": "Dopasowanie",
+          "rule_value": "Tekst",
+          "back_to_menu": "Wstecz (odrzuć zmiany)"
+        },
+        "description": "Wyklucz interfejsy pasujące do tych reguł ze zbierania błędów interfejsów (wykluczenie zawsze ma pierwszeństwo).\n\nBieżące reguły:\n{current}",
+        "title": "Reguły wykluczania błędów interfejsów"
+      },
+      "interface_errors_icons": {
+        "data": {
+          "if_errors_rx_icon": "Ikona błędów RX",
+          "if_errors_tx_icon": "Ikona błędów TX",
+          "if_errors_rx_discards_icon": "Ikona odrzuceń RX",
+          "if_errors_tx_discards_icon": "Ikona odrzuceń TX",
+          "back_to_menu": "Wstecz (odrzuć zmiany)"
+        },
+        "description": "Opcjonalne nadpisanie ikon MDI (np. mdi:alert-circle-outline). Zostaw puste, aby użyć domyślnych.",
+        "title": "Ikony błędów interfejsów"
+      },
+      "interface_errors_oid_override": {
+        "data": {
+          "oid_in_errors": "OID błędów przychodzących (ifInErrors)",
+          "oid_out_errors": "OID błędów wychodzących (ifOutErrors)",
+          "oid_in_discards": "OID odrzuceń przychodzących (ifInDiscards)",
+          "oid_out_discards": "OID odrzuceń wychodzących (ifOutDiscards)",
+          "vendor": "Producent",
+          "description": "Opis",
+          "attestation": "Potwierdzam, że te OID zostały przetestowane i działają u tego producenta/na tym urządzeniu",
+          "share_with_community": "Udostępnij społeczności (wyślij GitHub PR)",
+          "back_to_menu": "Wstecz (odrzuć zmiany)"
+        },
+        "description": "Nadpisz OID błędów/odrzuceń IF-MIB, jeśli Twoja platforma używa niestandardowych OID. Zostaw wszystkie pola OID puste, aby wyczyścić nadpisanie.\n\n**Istniejące wpisy w bazie danych:**\n{existing_entries}",
+        "title": "Nadpisanie OID błędów interfejsów"
       }
     }
   },
@@ -658,6 +756,112 @@
       "options": {
         "attributes": "Atrybuty (brak historii)",
         "sensors": "Sensory (z historią)"
+      }
+    },
+    "interface_errors_data_as": {
+      "options": {
+        "attributes": "Atrybuty (brak historii)",
+        "sensors": "Sensory (z historią)"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "Ustaw opis portu",
+      "description": "Zaktualizuj ifAlias/opis portu przełącznika przez SNMP",
+      "fields": {
+        "entity_id": {
+          "name": "Encja przełącznika portu",
+          "description": "Encja portu interfejsu przełącznika do zaktualizowania"
+        },
+        "description": {
+          "name": "Opis",
+          "description": "Nowy opis tekstowy dla portu"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "Ustaw nazwę systemu",
+      "description": "Zaktualizuj sysName przełącznika przez SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie przełącznika",
+          "description": "Urządzenie przełącznika do zaktualizowania"
+        },
+        "value": {
+          "name": "Wartość",
+          "description": "Nowa nazwa systemu"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "Ustaw kontakt systemowy",
+      "description": "Zaktualizuj sysContact przełącznika przez SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie przełącznika",
+          "description": "Urządzenie przełącznika do zaktualizowania"
+        },
+        "value": {
+          "name": "Wartość",
+          "description": "Nowy kontakt systemowy (np. imię/e-mail)"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "Ustaw lokalizację systemu",
+      "description": "Zaktualizuj sysLocation przełącznika przez SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie przełącznika",
+          "description": "Urządzenie przełącznika do zaktualizowania"
+        },
+        "value": {
+          "name": "Wartość",
+          "description": "Nowa lokalizacja fizyczna"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "Ustaw stan administracyjny PoE portu",
+      "description": "Włącz lub wyłącz PoE na określonym porcie",
+      "fields": {
+        "entity_id": {
+          "name": "Encja przełącznika portu PoE",
+          "description": "Encja przełącznika PoE do zaktualizowania (np. switch.switch_gi1_0_1_poe)"
+        },
+        "state": {
+          "name": "Stan",
+          "description": "Stan administracyjny PoE"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "Ustaw priorytet PoE portu",
+      "description": "Ustaw przydział priorytetu zasilania PoE na określonym porcie",
+      "fields": {
+        "entity_id": {
+          "name": "Encja wyboru priorytetu PoE portu",
+          "description": "Encja wyboru priorytetu PoE do zaktualizowania (np. select.switch_gi1_0_1_poe_priority)"
+        },
+        "priority": {
+          "name": "Priorytet",
+          "description": "Poziom priorytetu zasilania PoE"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "Ustaw stan administracyjny portu",
+      "description": "Włącz lub wyłącz standardowy port przełącznika (ustaw stan administracyjny łącza na Up/Down)",
+      "fields": {
+        "entity_id": {
+          "name": "Encja przełącznika portu",
+          "description": "Encja portu interfejsu przełącznika do zaktualizowania (np. switch.switch1_gi1_0_1)"
+        },
+        "state": {
+          "name": "Stan",
+          "description": "Stan administracyjny portu (Up lub Down)"
+        }
       }
     }
   },

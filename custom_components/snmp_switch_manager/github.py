@@ -4,10 +4,12 @@ import os
 import logging
 import re
 from typing import Any, Dict, Optional
-import aiohttp
 import base64
 import json
 import time
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import GITHUB_BRANCH
 
@@ -27,23 +29,23 @@ def _slugify_branch(text: str) -> str:
     text = re.sub(r"[\s_]+", "-", text)
     return text[:40]
 
-async def request_device_code(client_id: str) -> Optional[Dict[str, Any]]:
+async def request_device_code(hass: HomeAssistant, client_id: str) -> Optional[Dict[str, Any]]:
     """Request a device code from GitHub."""
     url = "https://github.com/login/device/code"
     headers = {"Accept": "application/json"}
     payload = {"client_id": client_id, "scope": "public_repo"}
     
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.post(url, headers=headers, data=payload) as response:
-                if response.status == 200:
-                    return await response.json()
-                _LOGGER.error("Failed to request device code: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error requesting device code: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.post(url, headers=headers, data=payload) as response:
+            if response.status == 200:
+                return await response.json()
+            _LOGGER.error("Failed to request device code: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error requesting device code: %s", e)
     return None
 
-async def poll_for_token(client_id: str, device_code: str, interval: int = 5) -> Optional[str]:
+async def poll_for_token(hass: HomeAssistant, client_id: str, device_code: str, interval: int = 5) -> Optional[str]:
     """Poll GitHub for the access token."""
     url = "https://github.com/login/oauth/access_token"
     headers = {"Accept": "application/json"}
@@ -53,36 +55,36 @@ async def poll_for_token(client_id: str, device_code: str, interval: int = 5) ->
         "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
     }
     
-    async with aiohttp.ClientSession() as session:
-        while True:
-            try:
-                async with session.post(url, headers=headers, data=payload) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        if "access_token" in data:
-                            return data["access_token"]
-                        if "error" in data:
-                            err = data["error"]
-                            if err == "authorization_pending":
-                                pass
-                            elif err == "slow_down":
-                                interval += 5
-                            elif err == "expired_token":
-                                _LOGGER.error("Device code expired.")
-                                return None
-                            else:
-                                _LOGGER.error("GitHub error: %s", err)
-                                return None
-                    else:
-                        _LOGGER.error("Failed to poll for token: %s", response.status)
-                        return None
-            except Exception as e:
-                _LOGGER.error("Error polling for token: %s", e)
-                return None
-                
-            await asyncio.sleep(interval)
+    session = async_get_clientsession(hass)
+    while True:
+        try:
+            async with session.post(url, headers=headers, data=payload) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    if "access_token" in data:
+                        return data["access_token"]
+                    if "error" in data:
+                        err = data["error"]
+                        if err == "authorization_pending":
+                            pass
+                        elif err == "slow_down":
+                            interval += 5
+                        elif err == "expired_token":
+                            _LOGGER.error("Device code expired.")
+                            return None
+                        else:
+                            _LOGGER.error("GitHub error: %s", err)
+                            return None
+                else:
+                    _LOGGER.error("Failed to poll for token: %s", response.status)
+                    return None
+        except Exception as e:
+            _LOGGER.error("Error polling for token: %s", e)
+            return None
+            
+        await asyncio.sleep(interval)
 
-async def get_user(token: str) -> Optional[Dict[str, Any]]:
+async def get_user(hass: HomeAssistant, token: str) -> Optional[Dict[str, Any]]:
     """Get authenticated user info."""
     url = "https://api.github.com/user"
     headers = {
@@ -90,17 +92,17 @@ async def get_user(token: str) -> Optional[Dict[str, Any]]:
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.get(url, headers=headers) as response:
-                if response.status == 200:
-                    return await response.json()
-                _LOGGER.error("Failed to get user: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error getting user: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.get(url, headers=headers) as response:
+            if response.status == 200:
+                return await response.json()
+            _LOGGER.error("Failed to get user: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error getting user: %s", e)
     return None
 
-async def fork_repo(token: str, repo: str) -> Optional[Dict[str, Any]]:
+async def fork_repo(hass: HomeAssistant, token: str, repo: str) -> Optional[Dict[str, Any]]:
     """Fork a repository."""
     url = f"https://api.github.com/repos/{repo}/forks"
     headers = {
@@ -108,17 +110,17 @@ async def fork_repo(token: str, repo: str) -> Optional[Dict[str, Any]]:
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.post(url, headers=headers) as response:
-                if response.status in (200, 202):
-                    return await response.json()
-                _LOGGER.error("Failed to fork repo: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error forking repo: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.post(url, headers=headers) as response:
+            if response.status in (200, 202):
+                return await response.json()
+            _LOGGER.error("Failed to fork repo: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error forking repo: %s", e)
     return None
 
-async def get_ref(token: str, repo: str, branch: str) -> Optional[Dict[str, Any]]:
+async def get_ref(hass: HomeAssistant, token: str, repo: str, branch: str) -> Optional[Dict[str, Any]]:
     """Get reference SHA."""
     url = f"https://api.github.com/repos/{repo}/git/ref/heads/{branch}"
     headers = {
@@ -126,17 +128,17 @@ async def get_ref(token: str, repo: str, branch: str) -> Optional[Dict[str, Any]
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.get(url, headers=headers) as response:
-                if response.status == 200:
-                    return await response.json()
-                _LOGGER.error("Failed to get ref: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error getting ref: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.get(url, headers=headers) as response:
+            if response.status == 200:
+                return await response.json()
+            _LOGGER.error("Failed to get ref: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error getting ref: %s", e)
     return None
 
-async def create_ref(token: str, repo: str, branch: str, sha: str) -> bool:
+async def create_ref(hass: HomeAssistant, token: str, repo: str, branch: str, sha: str) -> bool:
     """Create a new reference (branch)."""
     url = f"https://api.github.com/repos/{repo}/git/refs"
     headers = {
@@ -148,17 +150,17 @@ async def create_ref(token: str, repo: str, branch: str, sha: str) -> bool:
         "ref": f"refs/heads/{branch}",
         "sha": sha,
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.post(url, headers=headers, json=payload) as response:
-                if response.status == 201:
-                    return True
-                _LOGGER.error("Failed to create ref: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error creating ref: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.post(url, headers=headers, json=payload) as response:
+            if response.status == 201:
+                return True
+            _LOGGER.error("Failed to create ref: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error creating ref: %s", e)
     return False
 
-async def get_file(token: str, repo: str, path: str, ref: Optional[str] = None) -> Optional[Dict[str, Any]]:
+async def get_file(hass: HomeAssistant, token: str, repo: str, path: str, ref: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Get file content."""
     url = f"https://api.github.com/repos/{repo}/contents/{path}"
     if ref:
@@ -168,17 +170,17 @@ async def get_file(token: str, repo: str, path: str, ref: Optional[str] = None) 
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.get(url, headers=headers) as response:
-                if response.status == 200:
-                    return await response.json()
-                _LOGGER.error("Failed to get file: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error getting file: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.get(url, headers=headers) as response:
+            if response.status == 200:
+                return await response.json()
+            _LOGGER.error("Failed to get file: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error getting file: %s", e)
     return None
 
-async def update_file(token: str, repo: str, path: str, branch: str, sha: str, content_base64: str) -> bool:
+async def update_file(hass: HomeAssistant, token: str, repo: str, path: str, branch: str, sha: str, content_base64: str) -> bool:
     """Update a file."""
     url = f"https://api.github.com/repos/{repo}/contents/{path}"
     headers = {
@@ -192,17 +194,17 @@ async def update_file(token: str, repo: str, path: str, branch: str, sha: str, c
         "sha": sha,
         "branch": branch,
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.put(url, headers=headers, json=payload) as response:
-                if response.status == 200:
-                    return True
-                _LOGGER.error("Failed to update file: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error updating file: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.put(url, headers=headers, json=payload) as response:
+            if response.status == 200:
+                return True
+            _LOGGER.error("Failed to update file: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error updating file: %s", e)
     return False
 
-async def create_pull_request(token: str, repo: str, base: str, head: str, title: str, body: str) -> bool:
+async def create_pull_request(hass: HomeAssistant, token: str, repo: str, base: str, head: str, title: str, body: str) -> bool:
     """Create a pull request."""
     url = f"https://api.github.com/repos/{repo}/pulls"
     headers = {
@@ -216,14 +218,14 @@ async def create_pull_request(token: str, repo: str, base: str, head: str, title
         "head": head,
         "base": base,
     }
-    async with aiohttp.ClientSession() as session:
-        try:
-            async with session.post(url, headers=headers, json=payload) as response:
-                if response.status == 201:
-                    return True
-                _LOGGER.error("Failed to create PR: %s", response.status)
-        except Exception as e:
-            _LOGGER.error("Error creating PR: %s", e)
+    session = async_get_clientsession(hass)
+    try:
+        async with session.post(url, headers=headers, json=payload) as response:
+            if response.status == 201:
+                return True
+            _LOGGER.error("Failed to create PR: %s", response.status)
+    except Exception as e:
+        _LOGGER.error("Error creating PR: %s", e)
     return False
 
 def _normalize_vendor_casing(raw_vendor: str) -> str:
@@ -241,7 +243,7 @@ def _normalize_vendor_casing(raw_vendor: str) -> str:
     return raw_vendor
 
 
-async def submit_override(token: str, feature: str, override_data: Dict[str, Any]) -> bool:
+async def submit_override(hass: HomeAssistant, token: str, feature: str, override_data: Dict[str, Any]) -> bool:
     """Full flow to submit an override as a PR."""
     repo = GITHUB_REPO
     base_branch = GITHUB_BASE_BRANCH
@@ -249,18 +251,17 @@ async def submit_override(token: str, feature: str, override_data: Dict[str, Any
     # Pre-normalize casing against existing vendors.json in executor
     raw_vendor = override_data.get("vendor", "").strip()
     if raw_vendor:
-        loop = asyncio.get_running_loop()
-        override_data["vendor"] = await loop.run_in_executor(None, _normalize_vendor_casing, raw_vendor)
+        override_data["vendor"] = await hass.async_add_executor_job(_normalize_vendor_casing, raw_vendor)
 
     
     # 1. Get user info
-    user_info = await get_user(token)
+    user_info = await get_user(hass, token)
     if not user_info:
         return False
     username = user_info["login"]
     
     # 2. Fork repo
-    forked_repo = await fork_repo(token, repo)
+    forked_repo = await fork_repo(hass, token, repo)
     if not forked_repo:
         return False
     
@@ -268,7 +269,7 @@ async def submit_override(token: str, feature: str, override_data: Dict[str, Any
     await asyncio.sleep(2)
     
     # 3. Get latest commit of target branch
-    ref_data = await get_ref(token, repo, base_branch)
+    ref_data = await get_ref(hass, token, repo, base_branch)
     if not ref_data:
         return False
     sha = ref_data["object"]["sha"]
@@ -285,13 +286,13 @@ async def submit_override(token: str, feature: str, override_data: Dict[str, Any
         branch_name = f"override-{feature}-{vendor}-{int(time.time())}"
     fork_full_name = f"{username}/snmp-switch-manager"
     
-    ref_created = await create_ref(token, fork_full_name, branch_name, sha)
+    ref_created = await create_ref(hass, token, fork_full_name, branch_name, sha)
     if not ref_created:
         return False
         
     # 5. Get file content from ORIGINAL repo
     file_path = f"custom_components/snmp_switch_manager/database/{feature}.json"
-    file_data = await get_file(token, repo, file_path, ref=base_branch)
+    file_data = await get_file(hass, token, repo, file_path, ref=base_branch)
     if not file_data:
         return False
         
@@ -461,13 +462,13 @@ async def submit_override(token: str, feature: str, override_data: Dict[str, Any
     new_content_base64 = base64.b64encode(new_content.encode("utf-8")).decode("utf-8")
     
     # Get SHA of file in the fork on the new branch
-    fork_file_data = await get_file(token, fork_full_name, file_path, ref=branch_name)
+    fork_file_data = await get_file(hass, token, fork_full_name, file_path, ref=branch_name)
     if not fork_file_data:
         return False
     file_sha = fork_file_data["sha"]
     
     # 6. Update file in the fork
-    updated = await update_file(token, fork_full_name, file_path, branch_name, file_sha, new_content_base64)
+    updated = await update_file(hass, token, fork_full_name, file_path, branch_name, file_sha, new_content_base64)
     if not updated:
         return False
         
@@ -480,6 +481,6 @@ async def submit_override(token: str, feature: str, override_data: Dict[str, Any
         pr_title = f"Add {feature} override for {override_data.get('vendor', 'Unknown')}"
     pr_body = f"Automated PR from SNMP Switch Manager.\n\nAdded override:\n```json\n{json.dumps(override_data, indent=2)}\n```"
     
-    pr_created = await create_pull_request(token, repo, base_branch, f"{username}:{branch_name}", pr_title, pr_body)
+    pr_created = await create_pull_request(hass, token, repo, base_branch, f"{username}:{branch_name}", pr_title, pr_body)
     
     return pr_created

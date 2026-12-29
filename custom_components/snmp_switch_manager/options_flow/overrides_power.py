@@ -4,7 +4,7 @@ import math
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import CONF_FEATURE_OVERRIDES
@@ -14,12 +14,13 @@ from ..config_flow import _is_valid_numeric_oid, _normalize_oid
 class OverridesPowerMixin:
     """Mixin for OptionsFlowHandler to handle power-related overrides (Power, PoE)."""
 
-    async def async_step_override_power(self, user_input=None) -> FlowResult:
+    async def async_step_override_power(self, user_input=None) -> ConfigFlowResult:
         """Override Power OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("power")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -149,12 +150,13 @@ class OverridesPowerMixin:
             errors=errors,
         )
 
-    async def async_step_override_poe(self, user_input=None) -> FlowResult:
+    async def async_step_override_poe(self, user_input=None) -> ConfigFlowResult:
         """Override PoE OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("poe")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])

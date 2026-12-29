@@ -3,7 +3,9 @@
     "error": {
       "cannot_connect": "Kan geen verbinding maken of SNMP-time-out",
       "required": "Vereist",
-      "invalid_password_length": "Wachtwoord moet 8–31 tekens zijn"
+      "invalid_password_length": "Wachtwoord moet 8–31 tekens zijn",
+      "invalid_auth": "Ongeldige SNMP-inloggegevens",
+      "unknown": "Onverwachte fout"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,7 +100,23 @@
         },
         "description": "Geef SNMP v3-inloggegevens op.\n\n- **Authenticatieprotocol:** HMAC-SHA of HMAC-MD5\n- **Privacyprotocol:** AES-128, CBC-DES of Geen (apparaat-afhankelijk)\n\nVeel apparaten vereisen wachtwoorden tussen 8 en 31 tekens en kunnen speciale tekens weigeren.",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "SNMP-community (RW voor alias-schrijven)",
+          "snmpv3_username": "SNMPv3 gebruikersnaam",
+          "snmpv3_auth_protocol": "Authenticatieprotocol",
+          "snmpv3_auth_password": "Authenticatiewachtwoord",
+          "snmpv3_priv_protocol": "Privacyprotocol",
+          "snmpv3_priv_password": "Privacywachtwoord"
+        },
+        "description": "SNMP-authenticatie mislukt voor **{host}**. Voer bijgewerkte gegevens in om de verbinding te herstellen.",
+        "title": "SNMP-switch opnieuw verifiëren"
       }
+    },
+    "abort": {
+      "already_configured": "Apparaat is al geconfigureerd",
+      "reauth_successful": "Opnieuw verifiëren geslaagd"
     }
   },
   "options": {
@@ -415,7 +433,8 @@
           "included_interfaces": "Ingesloten interfaces",
           "interface_name_rules": "Interfacenaamregels",
           "interface_ip_display": "Interface IP-weergave",
-          "submit_community_interface_rule": "Community-filter/token indienen"
+          "submit_community_interface_rule": "Community-filter/token indienen",
+          "interface_errors": "Interfacefouten"
         },
         "title": "Interfaces beheren"
       },
@@ -638,6 +657,85 @@
         },
         "description": "👉 **[📘 Lees Basis MAC Overschrijvingshandleiding]({custom_oid_guide_url})**\n\nOverschrijf de Basis MAC OID voor dit apparaat. Laat dit veld leeg om automatische detectie te gebruiken of om een bestaande overschrijving te wissen.\n\n### Bestaande database-items:\n{existing_entries}",
         "title": "Basis-MAC overschrijven"
+      },
+      "interface_errors": {
+        "description": "Verzamel fouttellers per interface (ifInErrors / ifOutErrors) en optionele verwerpingen (ifInDiscards / ifOutDiscards).",
+        "menu_options": {
+          "interface_errors_enable_disable": "Inschakelen / Uitschakelen",
+          "interface_errors_poll_interval": "Poll-interval",
+          "interface_errors_include_rules": "Insluitregels",
+          "interface_errors_exclude_rules": "Uitsluitregels",
+          "interface_errors_icons": "Pictogrammen",
+          "interface_errors_oid_override": "OID-overschrijving & delen",
+          "back_to_manage_interfaces": "Terug"
+        },
+        "title": "Interfacefouten"
+      },
+      "interface_errors_enable_disable": {
+        "data": {
+          "enable_interface_error_sensors": "Fouttellers voor interfaces inschakelen",
+          "if_errors_mode": "Interfacefoutgegevens als",
+          "if_errors_include_discards": "Ook verworpen pakketten verzamelen (ifInDiscards / ifOutDiscards)",
+          "back_to_menu": "Teruggaan (wijzigingen weggooien)"
+        },
+        "description": "Schakel het verzamelen van interfacefouten in voor dit apparaat.\n\nAls je Attributen kiest, worden foutaantallen toegevoegd aan poortentiteiten (geen geschiedenis).\nAls je Sensoren kiest, worden aparte diagnosesensoren gemaakt (geschiedenis).",
+        "title": "Interfacefouten"
+      },
+      "interface_errors_poll_interval": {
+        "data": {
+          "if_errors_poll_interval": "Poll-interval (seconden)",
+          "back_to_menu": "Teruggaan (wijzigingen weggooien)"
+        },
+        "description": "Stel het poll-interval in voor tellers van interfacefouten en verworpen pakketten.",
+        "title": "Poll-interval interfacefouten"
+      },
+      "interface_errors_include_rules": {
+        "data": {
+          "rule_action": "Actie",
+          "rule_existing": "Bestaande regel (voor Bewerken/Verwijderen)",
+          "rule_match": "Match",
+          "rule_value": "Tekst",
+          "back_to_menu": "Teruggaan (wijzigingen weggooien)"
+        },
+        "description": "Verzamel alleen interfacefouttellers voor interfaces die aan deze regels voldoen (laat leeg voor alle toegestane interfaces).\n\nHuidige regels:\n{current}",
+        "title": "Insluitregels interfacefouten"
+      },
+      "interface_errors_exclude_rules": {
+        "data": {
+          "rule_action": "Actie",
+          "rule_existing": "Bestaande regel (voor Bewerken/Verwijderen)",
+          "rule_match": "Match",
+          "rule_value": "Tekst",
+          "back_to_menu": "Teruggaan (wijzigingen weggooien)"
+        },
+        "description": "Sluit interfaces die aan deze regels voldoen uit van het verzamelen van interfacefouten (uitsluiten gaat altijd voor).\n\nHuidige regels:\n{current}",
+        "title": "Uitsluitregels interfacefouten"
+      },
+      "interface_errors_icons": {
+        "data": {
+          "if_errors_rx_icon": "Pictogram RX-fouten",
+          "if_errors_tx_icon": "Pictogram TX-fouten",
+          "if_errors_rx_discards_icon": "Pictogram RX-verwerpingen",
+          "if_errors_tx_discards_icon": "Pictogram TX-verwerpingen",
+          "back_to_menu": "Teruggaan (wijzigingen weggooien)"
+        },
+        "description": "Optionele MDI-pictogram-overschrijvingen (bijv. mdi:alert-circle-outline). Laat leeg om de standaardwaarden te gebruiken.",
+        "title": "Pictogrammen interfacefouten"
+      },
+      "interface_errors_oid_override": {
+        "data": {
+          "oid_in_errors": "OID inkomende fouten (ifInErrors)",
+          "oid_out_errors": "OID uitgaande fouten (ifOutErrors)",
+          "oid_in_discards": "OID inkomende verwerpingen (ifInDiscards)",
+          "oid_out_discards": "OID uitgaande verwerpingen (ifOutDiscards)",
+          "vendor": "Leverancier",
+          "description": "Beschrijving",
+          "attestation": "Ik bevestig dat deze OID's zijn getest en werken op deze leverancier/dit apparaat",
+          "share_with_community": "Deel met de community (GitHub PR indienen)",
+          "back_to_menu": "Teruggaan (wijzigingen weggooien)"
+        },
+        "description": "Overschrijf de IF-MIB fout-/verwerpings-OID's als je platform niet-standaard OID's gebruikt. Laat alle OID-velden leeg om de overschrijving te wissen.\n\n**Bestaande database-items:**\n{existing_entries}",
+        "title": "OID-overschrijving interfacefouten"
       }
     }
   },
@@ -658,6 +756,112 @@
       "options": {
         "attributes": "Attributen (geen geschiedenis)",
         "sensors": "Sensoren (geschiedenis)"
+      }
+    },
+    "interface_errors_data_as": {
+      "options": {
+        "attributes": "Attributen (geen geschiedenis)",
+        "sensors": "Sensoren (geschiedenis)"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "Poortbeschrijving instellen",
+      "description": "ifAlias/beschrijving van een switchpoort bijwerken via SNMP",
+      "fields": {
+        "entity_id": {
+          "name": "Poort-schakelentiteit",
+          "description": "De bij te werken switch-interfacepoortentiteit"
+        },
+        "description": {
+          "name": "Beschrijving",
+          "description": "Nieuwe tekstuele beschrijving voor de poort"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "Systeemnaam instellen",
+      "description": "sysName van de switch bijwerken via SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Switch-apparaat",
+          "description": "Het bij te werken switch-apparaat"
+        },
+        "value": {
+          "name": "Waarde",
+          "description": "De nieuwe systeemnaam"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "Systeemcontact instellen",
+      "description": "sysContact van de switch bijwerken via SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Switch-apparaat",
+          "description": "Het bij te werken switch-apparaat"
+        },
+        "value": {
+          "name": "Waarde",
+          "description": "Het nieuwe systeemcontact (bijv. naam/e-mail)"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "Systeemlocatie instellen",
+      "description": "sysLocation van de switch bijwerken via SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Switch-apparaat",
+          "description": "Het bij te werken switch-apparaat"
+        },
+        "value": {
+          "name": "Waarde",
+          "description": "De nieuwe fysieke locatie"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "PoE-poort beheerstatus instellen",
+      "description": "PoE inschakelen of uitschakelen op een specifieke poort",
+      "fields": {
+        "entity_id": {
+          "name": "PoE-poort schakelentiteit",
+          "description": "De bij te werken PoE-schakelentiteit (bijv. switch.switch_gi1_0_1_poe)"
+        },
+        "state": {
+          "name": "Status",
+          "description": "De PoE-beheerstatus"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "PoE-poortprioriteit instellen",
+      "description": "De PoE-voedingsprioriteitstoewijzing op een specifieke poort instellen",
+      "fields": {
+        "entity_id": {
+          "name": "PoE-poort prioriteitselectie-entiteit",
+          "description": "De bij te werken PoE-prioriteitselectie-entiteit (bijv. select.switch_gi1_0_1_poe_priority)"
+        },
+        "priority": {
+          "name": "Prioriteit",
+          "description": "Het PoE-voedingsprioriteitsniveau"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "Poort-beheerstatus instellen",
+      "description": "Een standaard switchpoort in- of uitschakelen (link-beheerstatus instellen op Up/Down)",
+      "fields": {
+        "entity_id": {
+          "name": "Poort-schakelentiteit",
+          "description": "De bij te werken switch-interfacepoortentiteit (bijv. switch.switch1_gi1_0_1)"
+        },
+        "state": {
+          "name": "Status",
+          "description": "De poort-beheerstatus (Up of Down)"
+        }
       }
     }
   },

@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import CONF_FEATURE_OVERRIDES
@@ -13,12 +13,13 @@ from ..config_flow import _is_valid_numeric_oid, _normalize_oid
 class OverridesHardwareMixin:
     """Mixin for OptionsFlowHandler to handle hardware overrides (Fans, PSU, Temperature)."""
 
-    async def async_step_override_fans(self, user_input=None) -> FlowResult:
+    async def async_step_override_fans(self, user_input=None) -> ConfigFlowResult:
         """Override Fans OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("fans")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -157,12 +158,13 @@ class OverridesHardwareMixin:
             errors=errors,
         )
 
-    async def async_step_override_psu(self, user_input=None) -> FlowResult:
+    async def async_step_override_psu(self, user_input=None) -> ConfigFlowResult:
         """Override PSU OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("psu")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -292,12 +294,13 @@ class OverridesHardwareMixin:
             errors=errors,
         )
 
-    async def async_step_override_temperature(self, user_input=None) -> FlowResult:
+    async def async_step_override_temperature(self, user_input=None) -> ConfigFlowResult:
         """Override Temperature OIDs."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("temperature")
         
-        db = self._get_database()
+
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])

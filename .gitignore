@@ -9,6 +9,3 @@ scratch.py
 # Deployment scripts (Local-only containing private IPs)
 deploy.sh
 deploy*.sh
-
-# Local tests
-tests/

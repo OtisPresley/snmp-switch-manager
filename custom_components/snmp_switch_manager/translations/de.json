@@ -3,7 +3,9 @@
     "error": {
       "cannot_connect": "Keine Verbindung möglich oder SNMP-Zeitüberschreitung",
       "required": "Erforderlich",
-      "invalid_password_length": "Passwort muss 8–31 Zeichen lang sein"
+      "invalid_password_length": "Passwort muss 8–31 Zeichen lang sein",
+      "invalid_auth": "Ungültige SNMP-Anmeldeinformationen",
+      "unknown": "Unerwarteter Fehler"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,7 +100,23 @@
         },
         "description": "SNMP v3-Zugangsdaten angeben.\n\n- **Authentifizierungsprotokoll:** HMAC-SHA oder HMAC-MD5\n- **Privatsphäre-Protokoll:** AES-128, CBC-DES oder Keine (geräteabhängig)\n\nViele Geräte erfordern Passwörter zwischen 8 und 31 Zeichen und können Sonderzeichen ablehnen.",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "SNMP-Community (RW für Alias-Schreibzugriffe)",
+          "snmpv3_username": "SNMPv3-Benutzername",
+          "snmpv3_auth_protocol": "Authentifizierungsprotokoll",
+          "snmpv3_auth_password": "Authentifizierungspasswort",
+          "snmpv3_priv_protocol": "Privatsphäre-Protokoll",
+          "snmpv3_priv_password": "Privatsphäre-Passwort"
+        },
+        "description": "Die SNMP-Authentifizierung für **{host}** ist fehlgeschlagen. Bitte geben Sie aktualisierte Anmeldeinformationen ein, um die Verbindung wiederherzustellen.",
+        "title": "SNMP-Switch erneut authentifizieren"
       }
+    },
+    "abort": {
+      "already_configured": "Gerät ist bereits konfiguriert",
+      "reauth_successful": "Die erneute Authentifizierung war erfolgreich"
     }
   },
   "options": {
@@ -415,7 +433,8 @@
           "included_interfaces": "Eingeschlossene Schnittstellen",
           "interface_name_rules": "Schnittstellennamensregeln",
           "interface_ip_display": "IP-Anzeige der Schnittstelle",
-          "submit_community_interface_rule": "Community-Filter/Token senden"
+          "submit_community_interface_rule": "Community-Filter/Token senden",
+          "interface_errors": "Schnittstellenfehler"
         },
         "title": "Schnittstellen verwalten"
       },
@@ -638,6 +657,85 @@
         },
         "description": "👉 **[📘 Basis-MAC-Überschreibungsanleitung lesen]({custom_oid_guide_url})**\n\nÜberschreiben Sie die Basis-MAC-OID für dieses Gerät. Lassen Sie dieses Feld leer, um die automatische Erkennung zu verwenden oder eine vorhandene Überschreibung zu löschen.\n\n### Vorhandene Datenbankeinträge:\n{existing_entries}",
         "title": "Basis-MAC überschreiben"
+      },
+      "interface_errors": {
+        "description": "Erfassen Sie Fehlerzähler pro Schnittstelle (ifInErrors / ifOutErrors) sowie optionale Verwerfungszähler (ifInDiscards / ifOutDiscards).",
+        "menu_options": {
+          "interface_errors_enable_disable": "Aktivieren / Deaktivieren",
+          "interface_errors_poll_interval": "Abfrageintervall",
+          "interface_errors_include_rules": "Einschlussregeln",
+          "interface_errors_exclude_rules": "Ausschlussregeln",
+          "interface_errors_icons": "Symbole",
+          "interface_errors_oid_override": "OID-Override & Teilen",
+          "back_to_manage_interfaces": "Zurück"
+        },
+        "title": "Schnittstellenfehler"
+      },
+      "interface_errors_enable_disable": {
+        "data": {
+          "enable_interface_error_sensors": "Schnittstellen-Fehlerzähler aktivieren",
+          "if_errors_mode": "Schnittstellenfehler-Daten als",
+          "if_errors_include_discards": "Auch verworfene Pakete erfassen (ifInDiscards / ifOutDiscards)",
+          "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
+        },
+        "description": "Erfassung von Schnittstellenfehlern für dieses Gerät aktivieren.\n\nWenn Sie Attribute wählen, werden Fehlerwerte den Port-Entitäten hinzugefügt (keine Historie).\nWenn Sie Sensoren wählen, werden separate Diagnosesensoren erstellt (Historie).",
+        "title": "Schnittstellenfehler"
+      },
+      "interface_errors_poll_interval": {
+        "data": {
+          "if_errors_poll_interval": "Abfrageintervall (Sekunden)",
+          "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
+        },
+        "description": "Legen Sie das Abfrageintervall für Schnittstellenfehler- und Verwerfungszähler fest.",
+        "title": "Abfrageintervall für Schnittstellenfehler"
+      },
+      "interface_errors_include_rules": {
+        "data": {
+          "rule_action": "Aktion",
+          "rule_existing": "Bestehende Regel (für Bearbeiten/Entfernen)",
+          "rule_match": "Abgleich",
+          "rule_value": "Text",
+          "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
+        },
+        "description": "Schnittstellen-Fehlerzähler nur für Schnittstellen erfassen, die diesen Regeln entsprechen (leer lassen für alle zulässigen Schnittstellen).\n\nAktuelle Regeln:\n{current}",
+        "title": "Einschlussregeln für Schnittstellenfehler"
+      },
+      "interface_errors_exclude_rules": {
+        "data": {
+          "rule_action": "Aktion",
+          "rule_existing": "Bestehende Regel (für Bearbeiten/Entfernen)",
+          "rule_match": "Abgleich",
+          "rule_value": "Text",
+          "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
+        },
+        "description": "Schnittstellen, die diesen Regeln entsprechen, von der Fehlererfassung ausschließen (Ausschluss hat immer Vorrang).\n\nAktuelle Regeln:\n{current}",
+        "title": "Ausschlussregeln für Schnittstellenfehler"
+      },
+      "interface_errors_icons": {
+        "data": {
+          "if_errors_rx_icon": "Symbol für RX-Fehler",
+          "if_errors_tx_icon": "Symbol für TX-Fehler",
+          "if_errors_rx_discards_icon": "Symbol für verworfene RX-Pakete",
+          "if_errors_tx_discards_icon": "Symbol für verworfene TX-Pakete",
+          "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
+        },
+        "description": "Optionale MDI-Symbol-Overrides (z. B. mdi:alert-circle-outline). Leer lassen, um Standardwerte zu verwenden.",
+        "title": "Symbole für Schnittstellenfehler"
+      },
+      "interface_errors_oid_override": {
+        "data": {
+          "oid_in_errors": "OID für eingehende Fehler (ifInErrors)",
+          "oid_out_errors": "OID für ausgehende Fehler (ifOutErrors)",
+          "oid_in_discards": "OID für eingehende Verwerfungen (ifInDiscards)",
+          "oid_out_discards": "OID für ausgehende Verwerfungen (ifOutDiscards)",
+          "vendor": "Hersteller",
+          "description": "Beschreibung",
+          "attestation": "Ich bestätige, dass diese OIDs auf diesem Hersteller/Gerät getestet wurden und funktionieren",
+          "share_with_community": "Mit der Community teilen (GitHub-PR einreichen)",
+          "back_to_menu": "Zurückgehen (Änderungen verwerfen)"
+        },
+        "description": "Überschreiben Sie die IF-MIB-Fehler-/Verwerfungs-OIDs, falls Ihre Plattform nicht standardmäßige OIDs verwendet. Lassen Sie alle OID-Felder leer, um das Override zu löschen.\n\n**Vorhandene Datenbankeinträge:**\n{existing_entries}",
+        "title": "OID-Override für Schnittstellenfehler"
       }
     }
   },
@@ -658,6 +756,112 @@
       "options": {
         "attributes": "Attribute (keine Historie)",
         "sensors": "Sensoren (Historie)"
+      }
+    },
+    "interface_errors_data_as": {
+      "options": {
+        "attributes": "Attribute (keine Historie)",
+        "sensors": "Sensoren (Historie)"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "Port-Beschreibung festlegen",
+      "description": "ifAlias/Beschreibung eines Switch-Ports über SNMP aktualisieren",
+      "fields": {
+        "entity_id": {
+          "name": "Port-Schalterentität",
+          "description": "Die zu aktualisierende Switch-Schnittstellen-Port-Entität"
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Neue Textbeschreibung für den Port"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "Systemnamen festlegen",
+      "description": "sysName des Switches über SNMP SET aktualisieren",
+      "fields": {
+        "device_id": {
+          "name": "Switch-Gerät",
+          "description": "Das zu aktualisierende Switch-Gerät"
+        },
+        "value": {
+          "name": "Wert",
+          "description": "Der neue Systemname"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "Systemkontakt festlegen",
+      "description": "sysContact des Switches über SNMP SET aktualisieren",
+      "fields": {
+        "device_id": {
+          "name": "Switch-Gerät",
+          "description": "Das zu aktualisierende Switch-Gerät"
+        },
+        "value": {
+          "name": "Wert",
+          "description": "Der neue Systemkontakt (z. B. Name/E-Mail)"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "Systemstandort festlegen",
+      "description": "sysLocation des Switches über SNMP SET aktualisieren",
+      "fields": {
+        "device_id": {
+          "name": "Switch-Gerät",
+          "description": "Das zu aktualisierende Switch-Gerät"
+        },
+        "value": {
+          "name": "Wert",
+          "description": "Der neue physische Standort"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "PoE-Port-Adminstatus festlegen",
+      "description": "PoE für einen bestimmten Port aktivieren oder deaktivieren",
+      "fields": {
+        "entity_id": {
+          "name": "PoE-Port-Schalterentität",
+          "description": "Die zu aktualisierende PoE-Schalterentität (z. B. switch.switch_gi1_0_1_poe)"
+        },
+        "state": {
+          "name": "Status",
+          "description": "Der PoE-Adminstatus"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "PoE-Port-Priorität festlegen",
+      "description": "Die Zuweisung der PoE-Leistungspriorität für einen bestimmten Port festlegen",
+      "fields": {
+        "entity_id": {
+          "name": "PoE-Port-Prioritäts-Auswahlentität",
+          "description": "Die zu aktualisierende PoE-Prioritäts-Auswahlentität (z. B. select.switch_gi1_0_1_poe_priority)"
+        },
+        "priority": {
+          "name": "Priorität",
+          "description": "Die PoE-Leistungsprioritätsstufe"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "Port-Adminstatus festlegen",
+      "description": "Einen Standard-Switch-Port aktivieren oder deaktivieren (Link-Adminstatus auf Up/Down setzen)",
+      "fields": {
+        "entity_id": {
+          "name": "Port-Schalterentität",
+          "description": "Die zu aktualisierende Switch-Schnittstellen-Port-Entität (z. B. switch.switch1_gi1_0_1)"
+        },
+        "state": {
+          "name": "Status",
+          "description": "Der Port-Adminstatus (Up oder Down)"
+        }
       }
     }
   },

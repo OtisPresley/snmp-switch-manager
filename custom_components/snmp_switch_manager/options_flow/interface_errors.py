@@ -4,7 +4,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..config_flow import _is_valid_numeric_oid, _normalize_oid
@@ -33,7 +33,7 @@ from ..const import (
 class InterfaceErrorsOptionsMixin:
     """Mixin for OptionsFlowHandler to handle interface error & discard counter steps."""
 
-    async def async_step_interface_errors(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors(self, user_input=None) -> ConfigFlowResult:
         """Interface Errors submenu (under Manage Interfaces)."""
         return self.async_show_menu(
             step_id="interface_errors",
@@ -48,11 +48,11 @@ class InterfaceErrorsOptionsMixin:
             ],
         )
 
-    async def async_step_back_to_manage_interfaces(self, user_input=None) -> FlowResult:
+    async def async_step_back_to_manage_interfaces(self, user_input=None) -> ConfigFlowResult:
         """Return to the Manage Interfaces submenu."""
         return await self.async_step_manage_interfaces()
 
-    async def async_step_interface_errors_enable_disable(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors_enable_disable(self, user_input=None) -> ConfigFlowResult:
         """Enable/Disable interface error & discard counters."""
         if user_input is not None:
             if user_input.get("back_to_menu"):
@@ -88,7 +88,7 @@ class InterfaceErrorsOptionsMixin:
         )
         return self.async_show_form(step_id="interface_errors_enable_disable", data_schema=schema)
 
-    async def async_step_interface_errors_poll_interval(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors_poll_interval(self, user_input=None) -> ConfigFlowResult:
         """Set poll interval for interface error counters."""
         errors: dict[str, str] = {}
         current = self._options.get(CONF_IF_ERRORS_POLL_INTERVAL, DEFAULT_IF_ERRORS_POLL_INTERVAL)
@@ -134,19 +134,19 @@ class InterfaceErrorsOptionsMixin:
             errors=errors,
         )
 
-    async def async_step_interface_errors_include_rules(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors_include_rules(self, user_input=None) -> ConfigFlowResult:
         return await self._async_step_if_errors_rules(
             include=True, user_input=user_input, return_to="interface_errors"
         )
 
-    async def async_step_interface_errors_exclude_rules(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors_exclude_rules(self, user_input=None) -> ConfigFlowResult:
         return await self._async_step_if_errors_rules(
             include=False, user_input=user_input, return_to="interface_errors"
         )
 
     async def _async_step_if_errors_rules(
         self, *, include: bool, user_input=None, return_to: str = "interface_errors"
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Shared handler for interface errors include/exclude rule management."""
         step_id = "interface_errors_include_rules" if include else "interface_errors_exclude_rules"
 
@@ -275,7 +275,7 @@ class InterfaceErrorsOptionsMixin:
             description_placeholders={"current": current_rules},
         )
 
-    async def async_step_interface_errors_icons(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors_icons(self, user_input=None) -> ConfigFlowResult:
         """Optional icon overrides for interface error & discard sensors."""
         options = dict(self._options)
         current = {
@@ -315,11 +315,11 @@ class InterfaceErrorsOptionsMixin:
         )
         return self.async_show_form(step_id="interface_errors_icons", data_schema=schema)
 
-    async def async_step_interface_errors_oid_override(self, user_input=None) -> FlowResult:
+    async def async_step_interface_errors_oid_override(self, user_input=None) -> ConfigFlowResult:
         """Override interface error/discard OIDs and optionally share with community."""
         errors: dict[str, str] = {}
+        db = await self._async_get_database()
         defaults = self._get_override_defaults("interface_errors")
-        db = self._get_database()
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])

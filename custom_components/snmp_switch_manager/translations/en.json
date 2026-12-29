@@ -1,9 +1,15 @@
 {
   "config": {
+    "abort": {
+      "already_configured": "Device is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    },
     "error": {
       "cannot_connect": "Cannot connect or SNMP timed out",
+      "invalid_auth": "Invalid SNMP credentials",
       "required": "Required",
-      "invalid_password_length": "Password must be 8–31 characters"
+      "invalid_password_length": "Password must be 8–31 characters",
+      "unknown": "Unexpected error"
     },
     "step": {
       "bandwidth_enable_disable": {
@@ -98,6 +104,18 @@
         },
         "description": "Provide SNMP v3 credentials.\n\n- **Authentication protocol:** HMAC-SHA or HMAC-MD5\n- **Privacy protocol:** AES-128, CBC-DES or None (device dependent)\n\nMany devices require passwords between 8 and 31 characters and may reject special characters.",
         "title": "SNMP v3"
+      },
+      "reauth_confirm": {
+        "data": {
+          "community": "SNMP community (RW for alias writes)",
+          "snmpv3_username": "SNMPv3 username",
+          "snmpv3_auth_protocol": "Authentication protocol",
+          "snmpv3_auth_password": "Authentication password",
+          "snmpv3_priv_protocol": "Privacy protocol",
+          "snmpv3_priv_password": "Privacy password"
+        },
+        "description": "SNMP authentication failed for **{host}**. Please enter updated credentials to restore connectivity.",
+        "title": "Re-authenticate SNMP Switch"
       }
     }
   },
@@ -744,6 +762,106 @@
       "options": {
         "attributes": "Attributes (no history)",
         "sensors": "Sensors (history)"
+      }
+    }
+  },
+  "services": {
+    "set_port_description": {
+      "name": "Set port description",
+      "description": "Update a switch port's ifAlias/description via SNMP",
+      "fields": {
+        "entity_id": {
+          "name": "Port Switch Entity",
+          "description": "The switch interface port entity to update"
+        },
+        "description": {
+          "name": "Description",
+          "description": "New textual description for the port"
+        }
+      }
+    },
+    "set_system_name": {
+      "name": "Set system name",
+      "description": "Update the switch's sysName via SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Switch Device",
+          "description": "The switch device to update"
+        },
+        "value": {
+          "name": "Value",
+          "description": "The new system name"
+        }
+      }
+    },
+    "set_system_contact": {
+      "name": "Set system contact",
+      "description": "Update the switch's sysContact via SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Switch Device",
+          "description": "The switch device to update"
+        },
+        "value": {
+          "name": "Value",
+          "description": "The new system contact (e.g., name/email)"
+        }
+      }
+    },
+    "set_system_location": {
+      "name": "Set system location",
+      "description": "Update the switch's sysLocation via SNMP SET",
+      "fields": {
+        "device_id": {
+          "name": "Switch Device",
+          "description": "The switch device to update"
+        },
+        "value": {
+          "name": "Value",
+          "description": "The new physical location"
+        }
+      }
+    },
+    "set_poe_port_admin": {
+      "name": "Set PoE port admin status",
+      "description": "Enable or disable PoE on a specific port",
+      "fields": {
+        "entity_id": {
+          "name": "PoE Port Switch Entity",
+          "description": "The PoE switch entity to update (e.g., switch.switch_gi1_0_1_poe)"
+        },
+        "state": {
+          "name": "State",
+          "description": "The PoE admin state"
+        }
+      }
+    },
+    "set_poe_port_priority": {
+      "name": "Set PoE port priority",
+      "description": "Set the PoE power priority allocation on a specific port",
+      "fields": {
+        "entity_id": {
+          "name": "PoE Port Priority Select Entity",
+          "description": "The PoE priority select entity to update (e.g., select.switch_gi1_0_1_poe_priority)"
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "The PoE power priority level"
+        }
+      }
+    },
+    "set_port_admin_status": {
+      "name": "Set port admin status",
+      "description": "Enable or disable a standard switch port (set link admin status to Up/Down)",
+      "fields": {
+        "entity_id": {
+          "name": "Port Switch Entity",
+          "description": "The switch interface port entity to update (e.g., switch.switch1_gi1_0_1)"
+        },
+        "state": {
+          "name": "State",
+          "description": "The port admin state (Up or Down)"
+        }
       }
     }
   },

@@ -3,7 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 import homeassistant.helpers.config_validation as cv
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 
 from ..const import (
@@ -31,7 +31,7 @@ def _slugify(text: str) -> str:
 class InterfacesOptionsMixin:
     """Mixin for OptionsFlowHandler to handle interface-related steps."""
 
-    async def async_step_manage_interfaces(self, user_input=None) -> FlowResult:
+    async def async_step_manage_interfaces(self, user_input=None) -> ConfigFlowResult:
         """Interface management options."""
         return self.async_show_menu(
             step_id="manage_interfaces",
@@ -48,7 +48,7 @@ class InterfacesOptionsMixin:
             ],
         )
 
-    async def async_step_interface_ip_display(self, user_input=None) -> FlowResult:
+    async def async_step_interface_ip_display(self, user_input=None) -> ConfigFlowResult:
         """Interface IP Display options (Manage Interfaces submenu)."""
         if user_input is not None:
             if user_input.get("back_to_menu"):
@@ -81,23 +81,23 @@ class InterfacesOptionsMixin:
             ),
         )
 
-    async def async_step_builtin_vendor_filters(self, user_input=None) -> FlowResult:
+    async def async_step_builtin_vendor_filters(self, user_input=None) -> ConfigFlowResult:
         """Alias for built-in vendor filters (Manage Interfaces submenu)."""
         return await self.async_step_builtin_filters(user_input)
 
-    async def async_step_included_interfaces(self, user_input=None) -> FlowResult:
+    async def async_step_included_interfaces(self, user_input=None) -> ConfigFlowResult:
         """Alias for interface include rules (Manage Interfaces submenu)."""
         return await self.async_step_include_rules(user_input)
 
-    async def async_step_excluded_interfaces(self, user_input=None) -> FlowResult:
+    async def async_step_excluded_interfaces(self, user_input=None) -> ConfigFlowResult:
         """Alias for interface exclude rules (Manage Interfaces submenu)."""
         return await self.async_step_exclude_rules(user_input)
 
-    async def async_step_interface_name_rules(self, user_input=None) -> FlowResult:
+    async def async_step_interface_name_rules(self, user_input=None) -> ConfigFlowResult:
         """Alias for interface name rules (Manage Interfaces submenu)."""
         return await self.async_step_port_name_rules(user_input)
 
-    async def async_step_entity_icon_rules(self, user_input=None) -> FlowResult:
+    async def async_step_entity_icon_rules(self, user_input=None) -> ConfigFlowResult:
         """Manage per-interface entity icon override rules."""
         if user_input is not None:
             return await self._step_icon_rules(user_input)
@@ -131,17 +131,17 @@ class InterfacesOptionsMixin:
 
         return "\n".join(lines) if lines else "• (none)"
 
-    async def async_step_include_rules(self, user_input=None) -> FlowResult:
+    async def async_step_include_rules(self, user_input=None) -> ConfigFlowResult:
         """Interface include rules (Add/Edit/Remove/Clear)."""
         return await self._async_step_rules(include=True, user_input=user_input, return_to="manage_interfaces")
 
-    async def async_step_exclude_rules(self, user_input=None) -> FlowResult:
+    async def async_step_exclude_rules(self, user_input=None) -> ConfigFlowResult:
         """Interface exclude rules (Add/Edit/Remove/Clear)."""
         return await self._async_step_rules(include=False, user_input=user_input, return_to="manage_interfaces")
 
     async def _async_step_rules(
         self, *, include: bool, user_input=None, return_to: str = "init"
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Shared handler for interface include/exclude rule management.
 
         Uses the same Add/Edit/Remove/Clear pattern as Entity Icon Rules.
@@ -277,10 +277,10 @@ class InterfacesOptionsMixin:
             description_placeholders={"current_rules": current_rules},
         )
 
-    async def async_step_builtin_filters(self, user_input=None) -> FlowResult:
+    async def async_step_builtin_filters(self, user_input=None) -> ConfigFlowResult:
         """Enable/disable built-in vendor interface filtering rules."""
         current_disabled: list[str] = list(self._options.get(CONF_DISABLED_VENDOR_FILTER_RULE_IDS, []) or [])
-        db = self._get_database()
+        db = await self._async_get_database()
         filter_rules = db.get("interface_filters", {}).get("interface_filters", [])
         options_map = {r["id"]: r["label"] for r in filter_rules}
 
@@ -312,7 +312,7 @@ class InterfacesOptionsMixin:
             data_schema=schema,
         )
 
-    async def async_step_submit_community_interface_rule(self, user_input=None) -> FlowResult:
+    async def async_step_submit_community_interface_rule(self, user_input=None) -> ConfigFlowResult:
         """Choose between Filter or Token contribution."""
         if user_input is not None:
             contrib_type = user_input.get("contrib_type")
@@ -338,10 +338,10 @@ class InterfacesOptionsMixin:
             )
         )
 
-    async def async_step_submit_community_filter(self, user_input=None) -> FlowResult:
+    async def async_step_submit_community_filter(self, user_input=None) -> ConfigFlowResult:
         """Form for submitting a community interface filter."""
         errors = {}
-        db = self._get_database()
+        db = await self._async_get_database()
         db_vendors = db.get("vendors", {}).get("vendors", [])
         vendor_options = [
             selector.SelectOptionDict(value=v["name"], label=v["name"])
@@ -437,7 +437,7 @@ class InterfacesOptionsMixin:
             errors=errors
         )
 
-    async def async_step_submit_community_token(self, user_input=None) -> FlowResult:
+    async def async_step_submit_community_token(self, user_input=None) -> ConfigFlowResult:
         """Form for submitting a community classification token."""
         errors = {}
         if user_input is not None:
