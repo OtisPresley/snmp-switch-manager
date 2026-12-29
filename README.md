@@ -74,11 +74,10 @@ Built to integrate natively with SNMP Switch Manager, it uses your switch forwar
 ### HACS (Recommended)
 
 1. Open your Home Assistant instance and navigate to **HACS → Integrations**.
-2. Click the three dots in the top-right corner, select **Custom Repositories**, and add:
-   `https://github.com/OtisPresley/snmp-switch-manager` (Category: **Integration**).
-3. Search for **SNMP Switch Manager** and click **Download**.
-4. **Restart Home Assistant**.
-5. Go to **Settings → Devices & Services → Add Integration** and search for **SNMP Switch Manager**.
+2. Search for **SNMP Switch Manager** and click **Download**.
+   *(Fallback if not yet visible in your local catalog cache: click the three dots in the top-right corner, select **Custom Repositories**, and add `https://github.com/OtisPresley/snmp-switch-manager` with Category **Integration**.)*
+3. **Restart Home Assistant**.
+4. Go to **Settings → Devices & Services → Add Integration** and search for **SNMP Switch Manager**.
 
 ---
 
