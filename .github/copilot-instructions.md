@@ -10,17 +10,17 @@ SNMP library: `pysnmp 7.x` (auto-installed by HA; compatibility shim in `snmp_co
 
 ## Build, lint, and validation
 
-**Check for Python syntax errors:**
+**Run lint, unit tests, and conformance checks locally:**
 ```bash
-python -m compileall custom_components/snmp_switch_manager/
+ruff check .
+pytest -q
+/home/jamie/Documents/Projects/check_hacs_conformance.sh . --profile strict
 ```
 
 **CI runs automatically via GitHub Actions on push/PR:**
-- `.github/workflows/ci.yaml` — Python compile check + Node lint
-- `.github/workflows/hassfest.yaml` — HA integration schema validation
-- `.github/workflows/hacs.yaml` — HACS repository compliance
-
-There are no unit tests or pytest setup. Validation is via HA's `hassfest` tool and Python compile checks only.
+- `.github/workflows/ci.yaml` — reusable `HACS Common Checks` workflow (lint, pytest, HACS Conformance, Validate with HACS, Validate with hassfest)
+- `.github/workflows/verify-pr.yml` — PR verification workflow
+- `.github/workflows/auto-merge-overrides.yaml` — automated override database PR handling
 
 ## Architecture
 
@@ -60,6 +60,16 @@ Bandwidth, PoE, and environmental polling only activate when their respective fe
 - Port switches: `switch.{hostname}_{interface_name}`
 - Sensors: `sensor.{hostname}_{metric}`
 - Unique IDs: `{entry_id}-if-{ifIndex}` (stable across restarts; must not change)
+
+### Module layout
+
+- `snmp.py` — `SwitchSnmpClient` orchestration and `client.cache`
+- `snmp_compat.py` — `pysnmp 7.x` compatibility shim (including GETBULK→GETNEXT fallback)
+- `features/` — modular SNMP polling helpers (`auth.py`, `bandwidth.py`, `cpu.py`, `device_info.py`, `engine.py`, `entity_sensor.py`, `fans.py`, `h3c.py`, `interface_errors.py`, `interfaces.py`, `ipv4.py`, `memory.py`, `poe.py`, `power.py`, `psu.py`, `temperature.py`)
+- `options_flow/` — hierarchical options flow package
+- `sensor/`, `switch/`, `select.py` — entity platforms reading from `coordinator.data`
+- `frontend.py` & `frontend/` — Lovelace card registration via `add_extra_js_url()` and static path serving
+- `tests/` — `pytest` unit tests
 
 ### Config flow structure
 
