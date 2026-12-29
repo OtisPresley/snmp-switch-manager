@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "Privacyprotocol",
           "snmpv3_priv_password": "Privacywachtwoord"
         },
-        "description": "Geef SNMP v3-inloggegevens op.\n\n- **Authenticatieprotocol:** HMAC-SHA of HMAC-MD5\n- **Privacyprotocol:** Geen of CBC-DES (apparaat-afhankelijk)\n\nVeel apparaten vereisen wachtwoorden tussen 8 en 31 tekens en kunnen speciale tekens weigeren.",
+        "description": "Geef SNMP v3-inloggegevens op.\n\n- **Authenticatieprotocol:** HMAC-SHA of HMAC-MD5\n- **Privacyprotocol:** AES-128, CBC-DES of Geen (apparaat-afhankelijk)\n\nVeel apparaten vereisen wachtwoorden tussen 8 en 31 tekens en kunnen speciale tekens weigeren.",
         "title": "SNMP v3"
       }
     }

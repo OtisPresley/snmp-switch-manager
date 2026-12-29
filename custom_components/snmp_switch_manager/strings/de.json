@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "Privatsphäre-Protokoll",
           "snmpv3_priv_password": "Privatsphäre-Passwort"
         },
-        "description": "SNMP v3-Zugangsdaten angeben.\n\n- **Authentifizierungsprotokoll:** HMAC-SHA oder HMAC-MD5\n- **Privatsphäre-Protokoll:** Keine oder CBC-DES (geräteabhängig)\n\nViele Geräte erfordern Passwörter zwischen 8 und 31 Zeichen und können Sonderzeichen ablehnen.",
+        "description": "SNMP v3-Zugangsdaten angeben.\n\n- **Authentifizierungsprotokoll:** HMAC-SHA oder HMAC-MD5\n- **Privatsphäre-Protokoll:** AES-128, CBC-DES oder Keine (geräteabhängig)\n\nViele Geräte erfordern Passwörter zwischen 8 und 31 Zeichen und können Sonderzeichen ablehnen.",
         "title": "SNMP v3"
       }
     }

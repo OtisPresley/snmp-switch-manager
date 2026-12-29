@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "Protocolo de privacidad",
           "snmpv3_priv_password": "Contraseña de privacidad"
         },
-        "description": "Proporciona credenciales SNMP v3.\n\n- **Protocolo de autenticación:** HMAC-SHA o HMAC-MD5\n- **Protocolo de privacidad:** Ninguno o CBC-DES (depende del dispositivo)\n\nMuchos dispositivos requieren contraseñas de 8 a 31 caracteres y pueden rechazar caracteres especiales.",
+        "description": "Proporciona credenciales SNMP v3.\n\n- **Protocolo de autenticación:** HMAC-SHA o HMAC-MD5\n- **Protocolo de privacidad:** AES-128, CBC-DES o Ninguno (depende del dispositivo)\n\nMuchos dispositivos requieren contraseñas de 8 a 31 caracteres y pueden rechazar caracteres especiales.",
         "title": "SNMP v3"
       }
     }

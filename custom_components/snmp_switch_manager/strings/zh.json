@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "加密协议",
           "snmpv3_priv_password": "加密密码"
         },
-        "description": "提供 SNMP v3 凭据。\n\n- **身份验证协议：** HMAC-SHA 或 HMAC-MD5\n- **加密协议：** None（无）或 CBC-DES（取决于设备）\n\n许多设备要求密码长度在 8 至 31 个字符之间，且可能不支持特殊字符。",
+        "description": "提供 SNMP v3 凭据。\n\n- **身份验证协议：** HMAC-SHA 或 HMAC-MD5\n- **加密协议：** AES-128、CBC-DES 或 None（无）（取决于设备）\n\n许多设备要求密码长度在 8 至 31 个字符之间，且可能不支持特殊字符。",
         "title": "SNMP v3"
       }
     }

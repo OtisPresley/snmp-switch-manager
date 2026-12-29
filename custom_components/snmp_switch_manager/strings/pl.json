@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "Protokół szyfrowania",
           "snmpv3_priv_password": "Hasło szyfrowania"
         },
-        "description": "Podaj poświadczenia SNMP v3.\n\n- **Protokół uwierzytelniania:** HMAC-SHA lub HMAC-MD5\n- **Protokół szyfrowania:** brak lub CBC-DES (zależy od urządzenia)\n\nWiele urządzeń wymaga haseł o długości od 8 do 31 znaków i może odrzucać znaki specjalne.",
+        "description": "Podaj poświadczenia SNMP v3.\n\n- **Protokół uwierzytelniania:** HMAC-SHA lub HMAC-MD5\n- **Protokół szyfrowania:** AES-128, CBC-DES lub brak (zależy od urządzenia)\n\nWiele urządzeń wymaga haseł o długości od 8 do 31 znaków i może odrzucać znaki specjalne.",
         "title": "SNMP v3"
       }
     }

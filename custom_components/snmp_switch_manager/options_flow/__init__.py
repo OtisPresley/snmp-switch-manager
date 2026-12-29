@@ -29,9 +29,8 @@ from ..const import (
     SNMPV3_AUTH_SHA,
     SNMPV3_AUTH_MD5,
     SNMPV3_PRIV_NONE,
-    SNMPV3_PRIV_DES,
 )
-from ..config_flow import load_database
+from ..config_flow import SNMPV3_PRIVACY_SELECTOR, load_database
 
 from .interfaces import InterfacesOptionsMixin
 from .naming import InterfacesNamingMixin
@@ -491,15 +490,7 @@ class OptionsFlowHandler(
                 vol.Optional(
                     CONF_SNMPV3_PRIV_PROTOCOL,
                     default=str(self._options.get(CONF_SNMPV3_PRIV_PROTOCOL, self._entry.data.get(CONF_SNMPV3_PRIV_PROTOCOL, SNMPV3_PRIV_NONE))),
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            selector.SelectOptionDict(value=SNMPV3_PRIV_DES, label="CBC-DES"),
-                            selector.SelectOptionDict(value=SNMPV3_PRIV_NONE, label="None"),
-                        ],
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                    )
-                ),
+                ): SNMPV3_PRIVACY_SELECTOR,
                 vol.Optional(
                     CONF_SNMPV3_PRIV_PASSWORD,
                     default=str(self._options.get(CONF_SNMPV3_PRIV_PASSWORD, self._entry.data.get(CONF_SNMPV3_PRIV_PASSWORD, ""))),

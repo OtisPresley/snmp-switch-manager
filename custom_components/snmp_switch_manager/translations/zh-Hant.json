@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "加密協定",
           "snmpv3_priv_password": "加密密碼"
         },
-        "description": "提供 SNMP v3 憑據。\n\n- **驗證協定：** HMAC-SHA 或 HMAC-MD5\n- **加密協定：** None（無）或 CBC-DES（取決於設備）\n\n許多設備要求密碼長度在 8 至 31 個字元之間，且可能不支援特殊字元。",
+        "description": "提供 SNMP v3 憑據。\n\n- **驗證協定：** HMAC-SHA 或 HMAC-MD5\n- **加密協定：** AES-128、CBC-DES 或 None（無）（取決於設備）\n\n許多設備要求密碼長度在 8 至 31 個字元之間，且可能不支援特殊字元。",
         "title": "SNMP v3"
       }
     }

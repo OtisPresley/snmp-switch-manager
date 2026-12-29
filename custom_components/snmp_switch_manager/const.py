@@ -163,7 +163,7 @@ SNMPV3_AUTH_MD5 = "md5"
 
 SNMPV3_PRIV_NONE = "none"
 SNMPV3_PRIV_DES = "des"
-SNMPV3_PRIV_AES = "aes"  # reserved for future expansion
+SNMPV3_PRIV_AES = "aes"
 
 # Stored bridge identifier used to keep Home Assistant Device Registry stable
 # when switching an existing device between SNMPv2c and SNMPv3.
