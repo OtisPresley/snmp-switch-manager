@@ -28,10 +28,22 @@ from .const import (
     SNMPV3_AUTH_MD5,
     SNMPV3_PRIV_NONE,
     SNMPV3_PRIV_DES,
+    SNMPV3_PRIV_AES,
     CONF_LEGACY_DEVICE_ID,
 )
 from .helpers import test_connection, get_sysname
 from .snmp_compat import SnmpAuthError, SnmpConnectionError
+
+SNMPV3_PRIVACY_SELECTOR = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            selector.SelectOptionDict(value=SNMPV3_PRIV_AES, label="AES-128"),
+            selector.SelectOptionDict(value=SNMPV3_PRIV_DES, label="CBC-DES"),
+            selector.SelectOptionDict(value=SNMPV3_PRIV_NONE, label="None"),
+        ],
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
@@ -225,15 +237,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                 ),
                 vol.Optional(CONF_SNMPV3_AUTH_PASSWORD, default=""): str,
-                vol.Required(CONF_SNMPV3_PRIV_PROTOCOL, default=SNMPV3_PRIV_NONE): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            selector.SelectOptionDict(value=SNMPV3_PRIV_DES, label="CBC-DES"),
-                            selector.SelectOptionDict(value=SNMPV3_PRIV_NONE, label="None"),
-                        ],
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                    )
-                ),
+                vol.Required(CONF_SNMPV3_PRIV_PROTOCOL, default=SNMPV3_PRIV_NONE): SNMPV3_PRIVACY_SELECTOR,
                 vol.Optional(CONF_SNMPV3_PRIV_PASSWORD, default=""): str,
             }
         )

@@ -96,7 +96,7 @@
           "snmpv3_priv_protocol": "Protocole de confidentialité",
           "snmpv3_priv_password": "Mot de passe de confidentialité"
         },
-        "description": "Fournissez les identifiants SNMP v3.\n\n- **Protocole d’authentification :** HMAC-SHA ou HMAC-MD5\n- **Protocole de confidentialité :** Aucun ou CBC-DES (selon l’appareil)\n\nDe nombreux appareils exigent des mots de passe entre 8 et 31 caractères et peuvent refuser les caractères spéciaux.",
+        "description": "Fournissez les identifiants SNMP v3.\n\n- **Protocole d’authentification :** HMAC-SHA ou HMAC-MD5\n- **Protocole de confidentialité :** AES-128, CBC-DES ou Aucun (selon l’appareil)\n\nDe nombreux appareils exigent des mots de passe entre 8 et 31 caractères et peuvent refuser les caractères spéciaux.",
         "title": "SNMP v3"
       }
     }
