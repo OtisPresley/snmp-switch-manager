@@ -16,4 +16,4 @@ jobs:
     uses: OtisPresley/.github/.github/workflows/hacs-common.yaml@main
     with:
       profile: strict
-      test_dependencies: "pytest-asyncio"
+      test_dependencies: "pytest-asyncio pysnmp>=6.2.6"
