@@ -7,6 +7,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.20] - 2026-12-29
+
+### ✨ Added
+- 🔐 **SNMPv3 AES-128 Privacy Support (`config_flow.py`, `options_flow/__init__.py`, `const.py`, `translations/*.json`)**: Exposed `AES-128` (`SNMPV3_PRIV_AES`) in the SNMPv3 setup and connection options privacy protocol selectors, sharing `SNMPV3_PRIVACY_SELECTOR` across both flows and updating all localized descriptions ([PR #119](https://github.com/OtisPresley/snmp-switch-manager/pull/119)).
+
+### ⚡ Improved
+- 🌐 **Standardized Translations Directory**: Removed the redundant `custom_components/snmp_switch_manager/strings/` directory in favor of `translations/*.json`.
+
+---
+
 ## [0.6.19] - 2026-12-12
 
 ### ✨ Added
