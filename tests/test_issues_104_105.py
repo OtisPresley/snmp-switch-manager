@@ -63,10 +63,11 @@ def _load_modules():
         sys.modules["custom_components.snmp_switch_manager.const"],
         sys.modules["custom_components.snmp_switch_manager.features.ipv4"],
         sys.modules["custom_components.snmp_switch_manager.features.device_info"],
+        sys.modules["custom_components.snmp_switch_manager.snmp_compat"],
     )
 
 
-const, ipv4_mod, device_info_mod = _load_modules()
+const, ipv4_mod, device_info_mod, snmp_compat_mod = _load_modules()
 
 
 # ==============================================================================
@@ -255,5 +256,83 @@ def test_initialize_device_info_marks_vendor_oids_fetched():
 
         assert client._vendor_oids_fetched is True
         assert client.cache["manufacturer"] is not None
+
+    asyncio.run(_test())
+
+
+def test_initialize_device_info_survives_entity_mib_timeout():
+    """Verify initialize_device_info tolerates SnmpConnectionError on OID_entPhysicalModelName."""
+    async def _test():
+        client = MagicMock()
+        client.cache = {}
+
+        async def mock_get_one(oid):
+            if oid == const.OID_sysDescr:
+                return "TP-Link T1500G-8T, 2.0.1 Build 20200101"
+            if oid == const.OID_sysObjectID:
+                return "1.3.6.1.4.1.11863.1.1.1"
+            if oid == const.OID_sysName:
+                return "T1500G-8T"
+            return "12345"
+
+        async def mock_walk(oid):
+            if oid == const.OID_entPhysicalModelName:
+                raise snmp_compat_mod.SnmpConnectionError("No SNMP response received before timeout")
+            return []
+
+        client._async_get_one = AsyncMock(side_effect=mock_get_one)
+        client._async_walk = AsyncMock(side_effect=mock_walk)
+        client._get_vendor = MagicMock(return_value="Standard")
+        client._custom_oid = MagicMock(return_value=None)
+        client._get_vendor_info = MagicMock(return_value={"name": "Standard"})
+        client._get_database_oids = MagicMock(return_value=[])
+        client._vendor_oids_fetched = False
+
+        await device_info_mod.initialize_device_info(client)
+
+        assert client.cache["model"] is None
+        assert client.cache["manufacturer"] == "TP-Link"
+        assert client.cache["firmware"] == "2.0.1 Build 20200101"
+        assert client._vendor_oids_fetched is True
+
+    asyncio.run(_test())
+
+
+def test_initialize_device_info_propagates_auth_error():
+    """Verify initialize_device_info does not swallow SnmpAuthError."""
+    import pytest
+
+    async def _test():
+        client = MagicMock()
+        client.cache = {}
+        client._async_get_one = AsyncMock(return_value="Test Switch, 1.0")
+        client._async_walk = AsyncMock(side_effect=snmp_compat_mod.SnmpAuthError("Wrong digest"))
+        client._get_vendor = MagicMock(return_value="Standard")
+        client._custom_oid = MagicMock(return_value=None)
+        client._get_vendor_info = MagicMock(return_value={"name": "Standard"})
+        client._get_database_oids = MagicMock(return_value=[])
+
+        with pytest.raises(snmp_compat_mod.SnmpAuthError):
+            await device_info_mod.initialize_device_info(client)
+
+    asyncio.run(_test())
+
+
+def test_ipv4_legacy_table_timeout_does_not_fail_poll():
+    """Verify poll_ipv4 survives SnmpConnectionError on the legacy ipAdEnt* table."""
+    async def _test():
+        client = MagicMock()
+        client.cache = {"ifTable": {1: {"index": 1, "display_name": "Port 1"}}}
+
+        async def mock_walk(oid):
+            if oid == const.OID_ipAdEntAddr:
+                raise snmp_compat_mod.SnmpConnectionError("No SNMP response received before timeout")
+            return []
+
+        client._async_walk = AsyncMock(side_effect=mock_walk)
+
+        await ipv4_mod.poll_ipv4(client)
+
+        assert "ipIndex" in client.cache or "ifTable" in client.cache
 
     asyncio.run(_test())

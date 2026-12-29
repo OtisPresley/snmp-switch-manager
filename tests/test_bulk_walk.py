@@ -238,6 +238,16 @@ def test_a_dead_device_that_times_out_on_everything_raises(monkeypatch):
         walk(COLS, engine)
 
 
+def test_bulk_and_next_timeout_does_not_latch_no_bulk(monkeypatch):
+    """When both GETBULK and GETNEXT time out (e.g. unsupported OID), do not permanently disable GETBULK."""
+    agent = Agent(_iftable(), bulk_timeout=True, next_timeout=True)
+    _objs(monkeypatch, agent)
+    engine = Engine()
+    with pytest.raises(compat.SnmpConnectionError):
+        walk(COLS, engine)
+    assert getattr(engine, "_ssm_no_bulk", False) is False
+
+
 def test_agent_timing_out_at_end_of_table_returns_collected_rows(monkeypatch):
     """Buggy agents (e.g. MikroTik SwOS v2.18 on ifAlias, issue #108) drop requests
     at the end of their MIB view instead of returning EndOfMibView."""

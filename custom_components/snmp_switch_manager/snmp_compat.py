@@ -328,10 +328,12 @@ async def _do_bulk_walk(
         if err_ind:
             if _is_auth_error(err_ind):
                 raise SnmpAuthError(str(err_ind))
-            # Agent timed out or dropped GETBULK: fall back to GETNEXT and remember
-            _remember(engine, "_ssm_no_bulk", True)
+            # Agent timed out or dropped GETBULK: try GETNEXT first and only remember
+            # _ssm_no_bulk after fallback succeeds so unsupported-OID timeouts don't
+            # permanently disable GETBULK for supported tables.
             for b in live:
                 out[b].extend(await _do_next_walk_one(engine, community, target, context, b, cursor[b]))
+            _remember(engine, "_ssm_no_bulk", True)
             break
         if err_stat:
             if reps > 1:

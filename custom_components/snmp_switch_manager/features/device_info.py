@@ -1,12 +1,16 @@
 """Device info initialisation and per-poll vendor/firmware refresh."""
 from __future__ import annotations
+import logging
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
 from ..helpers import parse_pfsense_sysdescr
+from ..snmp_compat import SnmpConnectionError
 from ..const import OID_entPhysicalModelName, OID_sysDescr, OID_sysObjectID, OID_sysName, OID_sysUpTime
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def _fetch_oid_str(client: "SwitchSnmpClient", oid: str) -> Optional[str]:
@@ -41,10 +45,18 @@ async def initialize_device_info(client: "SwitchSnmpClient") -> None:
     client.cache["sysUpTime"] = await client._async_get_one(client._custom_oid("uptime") or OID_sysUpTime)
 
     # Model hint from ENTITY-MIB (first non-empty entry)
-    model_hint: Optional[str] = next(
-        (str(val).strip() for _, val in await client._async_walk(OID_entPhysicalModelName) if str(val).strip()),
-        None,
-    )
+    model_hint: Optional[str] = None
+    try:
+        model_hint = next(
+            (str(val).strip() for _, val in await client._async_walk(OID_entPhysicalModelName) if str(val).strip()),
+            None,
+        )
+    except SnmpConnectionError as err:
+        _LOGGER.debug(
+            "Optional ENTITY-MIB model walk (%s) failed: %s",
+            OID_entPhysicalModelName,
+            err,
+        )
     client.cache["model"] = model_hint
 
     sd = (client.cache.get("sysDescr") or "").strip()

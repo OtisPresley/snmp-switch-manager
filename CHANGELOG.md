@@ -7,6 +7,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.21] - 2026-12-29
+
+### 🐛 Fixed
+- 🛡️ **Optional ENTITY-MIB & Legacy IPv4 Walk Timeout Resilience (`features/device_info.py`, `features/ipv4.py`)**: Caught `SnmpConnectionError` on the optional `OID_entPhysicalModelName` (`1.3.6.1.2.1.47.1.1.1.1.13`) walk during `initialize_device_info()` and on the legacy `OID_ipAdEnt*` walks during `poll_ipv4()` (while still propagating `SnmpAuthError`), fixing setup failures on switches such as the TP-Link `T1500G-8Tv2` that time out on unsupported MIB subtrees ([Discussion #120](https://github.com/OtisPresley/snmp-switch-manager/discussions/120)).
+- ⚡ **Deferred `GETBULK` Fallback Latch (`snmp_compat.py`)**: Only remember `_ssm_no_bulk = True` after the `GETNEXT` fallback walk succeeds so a timeout on an unsupported OID does not permanently disable fast `GETBULK` polling for supported tables.
+
+### ⚡ Improved
+- 🧩 **Reliable Lovelace Card Auto-Registration (`frontend.py`, `frontend/snmp-switch-manager-card.js`)**: Switched card registration from `lovelace.resources` mutation to Home Assistant's `add_extra_js_url()` so the card loads automatically in both Storage and YAML dashboard modes, and guarded `window.customCards.push(...)` against duplicate entries when a manual resource already exists.
+
+---
+
 ## [0.6.20] - 2026-12-29
 
 ### ✨ Added

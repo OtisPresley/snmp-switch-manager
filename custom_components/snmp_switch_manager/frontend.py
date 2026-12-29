@@ -17,16 +17,18 @@ CARD_FILENAME = "snmp-switch-manager-card.js"
 
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
-    """Register the frontend resources."""
-    # 1. Register the static path
+    """Register the frontend static path and extra JS module URL."""
     frontend_dir = Path(__file__).parent / "frontend"
     dir_exists = await hass.async_add_executor_job(frontend_dir.exists)
     if not dir_exists:
         _LOGGER.warning("Frontend directory not found at %s", frontend_dir)
         return
 
-    if HAS_STATIC_PATH_CONFIG and hasattr(hass.http, "async_register_static_paths"):
-        # Use the async path registration
+    if (
+        hasattr(hass, "http")
+        and HAS_STATIC_PATH_CONFIG
+        and hasattr(hass.http, "async_register_static_paths")
+    ):
         await hass.http.async_register_static_paths(
             [
                 StaticPathConfig(
@@ -37,32 +39,7 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
             ]
         )
 
-    # 2. Register the Lovelace resource
-    # To avoid the lazy loading data loss bug, we ensure the resources are loaded first.
-    lovelace = hass.data.get("lovelace")
-    if not lovelace:
-        _LOGGER.debug("Lovelace not loaded, cannot register resource")
-        return
-
-    lovelace_mode = getattr(
-        lovelace, "resource_mode", getattr(lovelace, "mode", "storage")
-    )
-    if lovelace_mode != "storage":
-        _LOGGER.debug(
-            "Lovelace is in %s mode, skipping automatic resource registration",
-            lovelace_mode,
-        )
-        return
-
-    resources = lovelace.resources
-    if not resources:
-        _LOGGER.debug("Lovelace resources collection not found")
-        return
-
-    if not resources.loaded:
-        await resources.async_load()
-
-    # Find the version dynamically from the integration manifest
+    # Resolve the version dynamically from the integration manifest
     try:
         from homeassistant.loader import async_get_integration
 
@@ -72,37 +49,14 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
         version = integration.version
     except Exception as err:
         _LOGGER.warning("Could not retrieve integration version: %s", err)
-        version = "0.6.19"
+        version = "0.6.21"
 
     url = f"{URL_BASE}/{CARD_FILENAME}?v={version}"
 
-    # Check if resource already exists (checking url prefix to handle version changes)
-    existing = None
-    for item in resources.async_items():
-        item_url = item.get("url", "")
-        if item_url.startswith(f"{URL_BASE}/{CARD_FILENAME}"):
-            existing = item
-            break
+    try:
+        from homeassistant.components.frontend import add_extra_js_url
 
-    if existing:
-        if existing.get("url") != url:
-            _LOGGER.info(
-                "Updating Lovelace resource from %s to %s",
-                existing.get("url"),
-                url,
-            )
-            await resources.async_update_item(
-                existing.get("id"),
-                {
-                    "res_type": "module",
-                    "url": url,
-                },
-            )
-    else:
-        _LOGGER.info("Registering Lovelace resource: %s", url)
-        await resources.async_create_item(
-            {
-                "res_type": "module",
-                "url": url,
-            }
-        )
+        add_extra_js_url(hass, url)
+        _LOGGER.info("Registered Lovelace card resource via add_extra_js_url: %s", url)
+    except Exception as err:
+        _LOGGER.debug("Could not register extra JS URL for %s: %s", url, err)

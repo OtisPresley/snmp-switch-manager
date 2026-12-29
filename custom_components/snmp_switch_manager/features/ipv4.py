@@ -1,10 +1,12 @@
 from __future__ import annotations
 import ipaddress
+import logging
 from typing import TYPE_CHECKING, Dict, List, Tuple, Any, Optional
 
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
+from ..snmp_compat import SnmpConnectionError
 from ..const import (
     OID_ipAdEntAddr,
     OID_ipAdEntIfIndex,
@@ -13,6 +15,8 @@ from ..const import (
     OID_ospfIfIpAddress,
     OID_routeCol,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 try:
     from ..helpers import _parse_numeric
@@ -73,30 +77,33 @@ async def poll_ipv4(client: SwitchSnmpClient) -> None:
         return True
 
     # ---- (1) Legacy table: ipAdEnt* ----
-    legacy_addrs = await client._async_walk(OID_ipAdEntAddr)
-    if legacy_addrs:
-        for _oid, val in legacy_addrs:
-            ip = _normalize_ipv4(val)
-            if not _is_usable_ipv4(ip):
-                continue
-            ip_index[ip] = None  # type: ignore[assignment]
+    try:
+        legacy_addrs = await client._async_walk(OID_ipAdEntAddr)
+        if legacy_addrs:
+            for _oid, val in legacy_addrs:
+                ip = _normalize_ipv4(val)
+                if not _is_usable_ipv4(ip):
+                    continue
+                ip_index[ip] = None  # type: ignore[assignment]
 
-        for oid, val in await client._async_walk(OID_ipAdEntIfIndex):
-            parts = oid.split(".")[-4:]
-            ip = ".".join(parts)
-            if not _is_usable_ipv4(ip):
-                continue
-            try:
-                ip_index[ip] = int(_parse_numeric(val))
-            except Exception:
-                continue
+            for oid, val in await client._async_walk(OID_ipAdEntIfIndex):
+                parts = oid.split(".")[-4:]
+                ip = ".".join(parts)
+                if not _is_usable_ipv4(ip):
+                    continue
+                try:
+                    ip_index[ip] = int(_parse_numeric(val))
+                except Exception:
+                    continue
 
-        for oid, val in await client._async_walk(OID_ipAdEntNetMask):
-            parts = oid.split(".")[-4:]
-            ip = ".".join(parts)
-            if not _is_usable_ipv4(ip):
-                continue
-            ip_mask[ip] = _normalize_ipv4(val)
+            for oid, val in await client._async_walk(OID_ipAdEntNetMask):
+                parts = oid.split(".")[-4:]
+                ip = ".".join(parts)
+                if not _is_usable_ipv4(ip):
+                    continue
+                ip_mask[ip] = _normalize_ipv4(val)
+    except SnmpConnectionError as err:
+        _LOGGER.debug("Optional legacy IPv4 table walk (ipAdEnt*) failed: %s", err)
 
     # ---- (2) IP-MIB ipAddressIfIndex ----
     try:
