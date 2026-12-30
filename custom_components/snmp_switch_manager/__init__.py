@@ -70,10 +70,13 @@ from .const import (
     OID_sysLocation,
 )
 from .snmp import SwitchSnmpClient
-from .snmp_compat import SnmpAuthError, SnmpConnectionError
+from .snmp_compat import AdaptiveSnmpTimeout, SnmpAuthError, SnmpConnectionError
 from .helpers import get_snmp_connection_settings
 
 _LOGGER = logging.getLogger(__name__)
+
+# Persist per-entry adaptive timeout state across ConfigEntryNotReady retries.
+_ADAPTIVE_TIMEOUT_STATES: dict[str, AdaptiveSnmpTimeout] = {}
 
 
 @dataclass
@@ -255,6 +258,9 @@ async def async_setup_entry(
         ),
     }
 
+    adaptive_timeout = _ADAPTIVE_TIMEOUT_STATES.setdefault(
+        entry.entry_id, AdaptiveSnmpTimeout()
+    )
     client = SwitchSnmpClient(
         hass,
         host,
@@ -266,14 +272,17 @@ async def async_setup_entry(
         poe_options=poe_options,
         env_options=env_options,
         feature_overrides=entry.options.get(CONF_FEATURE_OVERRIDES) or {},
+        adaptive_timeout=adaptive_timeout,
     )
     try:
-        await client.async_initialize()
+        await client.async_initialize(retry_on_timeout=True)
     except SnmpAuthError as exc:
+        await client.async_close()
         raise ConfigEntryAuthFailed(
             f"SNMP authentication failed for {host}: {exc}"
         ) from exc
     except SnmpConnectionError as exc:
+        await client.async_close()
         raise ConfigEntryNotReady(
             f"Failed to connect to SNMP device at {host}: {exc}"
         ) from exc
@@ -348,7 +357,11 @@ async def async_setup_entry(
         # coordinator-backed entities unavailable.
         update_method=_update_method,
     )
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except Exception:
+        await client.async_close()
+        raise
 
     entry.runtime_data = SnmpSwitchRuntimeData(client=client, coordinator=coordinator)
 
@@ -413,6 +426,13 @@ async def async_unload_entry(
             except Exception:
                 pass
     return unloaded
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, entry: SwitchManagerConfigEntry
+) -> None:
+    """Clear persisted adaptive timeout state when a config entry is removed."""
+    _ADAPTIVE_TIMEOUT_STATES.pop(entry.entry_id, None)
 
 
 async def async_register_services(hass: HomeAssistant):

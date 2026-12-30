@@ -109,6 +109,14 @@ __all__ = [
     "usmAesCfb128Protocol",
     "SnmpAuthError",
     "SnmpConnectionError",
+    "AdaptiveSnmpTimeout",
+    "optional_snmp",
+    "DEFAULT_SNMP_TIMEOUT",
+    "MIN_SNMP_TIMEOUT",
+    "MAX_SNMP_TIMEOUT",
+    "DEFAULT_SNMP_RETRIES",
+    "MIN_SNMP_RETRIES",
+    "MAX_SNMP_RETRIES",
     "_do_get_one",
     "_do_get_many",
     "_do_next_walk",
@@ -120,7 +128,9 @@ __all__ = [
     "_do_set_system_string",
 ]
 
+import contextlib
 import logging
+import math
 from typing import Any, Optional, Dict, Tuple, List
 
 _LOGGER = logging.getLogger(__name__)
@@ -149,6 +159,136 @@ class SnmpAuthError(Exception):
 
 class SnmpConnectionError(Exception):
     """Raised when SNMP connection or timeout occurs."""
+
+
+DEFAULT_SNMP_TIMEOUT = 1.5
+MIN_SNMP_TIMEOUT = 1.5
+MAX_SNMP_TIMEOUT = 5.0
+DEFAULT_SNMP_RETRIES = 1
+MIN_SNMP_RETRIES = 1
+MAX_SNMP_RETRIES = 3
+_BACKOFF_FACTOR = 1.5
+_EWMA_ALPHA = 0.25
+_RTT_HEADROOM_MULTIPLIER = 4.0
+_DECAY_STREAK_THRESHOLD = 10
+_DECAY_STEP_FACTOR = 0.85
+
+
+class AdaptiveSnmpTimeout:
+    """Per-device AIMD + EWMA-RTT adaptive SNMP timeout and retry controller."""
+
+    def __init__(
+        self,
+        timeout: float = DEFAULT_SNMP_TIMEOUT,
+        retries: int = DEFAULT_SNMP_RETRIES,
+    ) -> None:
+        self.timeout: float = max(MIN_SNMP_TIMEOUT, min(MAX_SNMP_TIMEOUT, float(timeout)))
+        self.retries: int = max(MIN_SNMP_RETRIES, min(MAX_SNMP_RETRIES, int(retries)))
+        self.ewma_rtt: Optional[float] = None
+        self._clean_streak: int = 0
+
+    def apply(self, target: Any) -> None:
+        """Apply current timeout and retry values onto a PySNMP UdpTransportTarget."""
+        if target is None:
+            return
+        try:
+            target.timeout = self.timeout
+            target.retries = self.retries
+        except Exception:  # noqa: BLE001 - mock or custom targets may be immutable
+            pass
+
+    def record_success(
+        self,
+        rtt_seconds: Optional[float] = None,
+        target: Any = None,
+        host: str = "",
+    ) -> None:
+        """Record a clean SNMP response, escalating on high RTT or decaying after a streak."""
+        if rtt_seconds is not None and math.isfinite(rtt_seconds):
+            rtt = max(0.0, float(rtt_seconds))
+            if self.ewma_rtt is None:
+                self.ewma_rtt = rtt
+            else:
+                self.ewma_rtt = (_EWMA_ALPHA * rtt) + ((1.0 - _EWMA_ALPHA) * self.ewma_rtt)
+
+            if rtt >= self.timeout * 0.7:
+                self._clean_streak = 0
+                new_timeout = min(MAX_SNMP_TIMEOUT, round(max(self.timeout, rtt * 1.5), 2))
+                if new_timeout != self.timeout:
+                    self.timeout = new_timeout
+                    self.apply(target)
+                    _LOGGER.debug(
+                        "Adaptive SNMP timeout escalated on high RTT for %s: "
+                        "rtt=%.2fs timeout=%.2fs retries=%d (ewma_rtt=%.2fs)",
+                        host or "device",
+                        rtt,
+                        self.timeout,
+                        self.retries,
+                        self.ewma_rtt,
+                    )
+                return
+
+        self._clean_streak += 1
+        if self._clean_streak < _DECAY_STREAK_THRESHOLD:
+            return
+
+        self._clean_streak = 0
+        floor = max(
+            MIN_SNMP_TIMEOUT,
+            round((self.ewma_rtt or 0.0) * _RTT_HEADROOM_MULTIPLIER, 2),
+        )
+        new_timeout = (
+            max(floor, round(self.timeout * _DECAY_STEP_FACTOR, 2))
+            if self.timeout > floor
+            else self.timeout
+        )
+        new_timeout = max(MIN_SNMP_TIMEOUT, min(MAX_SNMP_TIMEOUT, new_timeout))
+        new_retries = (
+            self.retries - 1
+            if self.retries > MIN_SNMP_RETRIES
+            and new_timeout <= max(MIN_SNMP_TIMEOUT, floor * 1.25)
+            else self.retries
+        )
+        if (new_timeout, new_retries) != (self.timeout, self.retries):
+            self.timeout = new_timeout
+            self.retries = new_retries
+            self.apply(target)
+            _LOGGER.debug(
+                "Adaptive SNMP timeout decayed for %s: timeout=%.2fs retries=%d (ewma_rtt=%s)",
+                host or "device",
+                self.timeout,
+                self.retries,
+                f"{self.ewma_rtt:.2f}s" if self.ewma_rtt is not None else "n/a",
+            )
+
+    def record_timeout(self, target: Any = None, host: str = "") -> bool:
+        """Record a core SNMP timeout and apply multiplicative backoff."""
+        self._clean_streak = 0
+        new_timeout = min(MAX_SNMP_TIMEOUT, round(self.timeout * _BACKOFF_FACTOR, 2))
+        new_retries = min(MAX_SNMP_RETRIES, self.retries + 1)
+        changed = (new_timeout, new_retries) != (self.timeout, self.retries)
+        self.timeout = new_timeout
+        self.retries = new_retries
+        self.apply(target)
+        _LOGGER.debug(
+            "Adaptive SNMP timeout for %s: timeout=%.2fs retries=%d (ewma_rtt=%s)",
+            host or "device",
+            self.timeout,
+            self.retries,
+            f"{self.ewma_rtt:.2f}s" if self.ewma_rtt is not None else "n/a",
+        )
+        return changed
+
+
+@contextlib.contextmanager
+def optional_snmp(client: Any):
+    """Mark SNMP calls in this block as optional so timeouts do not inflate adaptive timeout."""
+    ctx = getattr(client, "optional_snmp", None)
+    if callable(ctx):
+        with ctx():
+            yield
+    else:
+        yield
 
 
 def _is_auth_error(err_ind: Any) -> bool:

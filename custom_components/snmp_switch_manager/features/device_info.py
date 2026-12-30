@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
 from ..helpers import parse_pfsense_sysdescr
-from ..snmp_compat import SnmpConnectionError
+from ..snmp_compat import SnmpConnectionError, optional_snmp
 from ..const import OID_entPhysicalModelName, OID_sysDescr, OID_sysObjectID, OID_sysName, OID_sysUpTime
 
 _LOGGER = logging.getLogger(__name__)
@@ -16,7 +16,8 @@ _LOGGER = logging.getLogger(__name__)
 async def _fetch_oid_str(client: "SwitchSnmpClient", oid: str) -> Optional[str]:
     """Fetch a single OID value, returning a stripped string or None."""
     try:
-        val = await client._async_get_one(oid)
+        with optional_snmp(client):
+            val = await client._async_get_one(oid)
         return val.strip() if val else None
     except Exception:
         return None
@@ -47,10 +48,11 @@ async def initialize_device_info(client: "SwitchSnmpClient") -> None:
     # Model hint from ENTITY-MIB (first non-empty entry)
     model_hint: Optional[str] = None
     try:
-        model_hint = next(
-            (str(val).strip() for _, val in await client._async_walk(OID_entPhysicalModelName) if str(val).strip()),
-            None,
-        )
+        with optional_snmp(client):
+            model_hint = next(
+                (str(val).strip() for _, val in await client._async_walk(OID_entPhysicalModelName) if str(val).strip()),
+                None,
+            )
     except SnmpConnectionError as err:
         _LOGGER.debug(
             "Optional ENTITY-MIB model walk (%s) failed: %s",

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Dict
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
-from ..snmp_compat import SnmpConnectionError
+from ..snmp_compat import SnmpConnectionError, optional_snmp
 from ..const import (
     OID_ifIndex,
     OID_ifDescr,
@@ -56,29 +56,30 @@ async def poll_interfaces(client: SwitchSnmpClient, dynamic_only: bool = False) 
 
         # Walk optional RFC 2863 ifXTable columns separately so a switch that
         # drops or times out on one optional column cannot abort setup.
-        try:
-            name_rows, alias_rows, connector_rows = await client._async_walk_many(
-                OID_ifName,
-                OID_ifAlias,
-                OID_ifConnectorPresent,
-            )
-        except SnmpConnectionError as err:
-            _LOGGER.debug(
-                "Optional ifXTable batch walk (ifName/ifAlias/ifConnectorPresent) failed (%s); falling back to per-column walks",
-                err,
-            )
-            opt_results = []
-            for opt_oid in (OID_ifName, OID_ifAlias, OID_ifConnectorPresent):
-                try:
-                    opt_results.append(await client._async_walk(opt_oid))
-                except SnmpConnectionError as col_err:
-                    _LOGGER.debug(
-                        "Optional ifXTable column walk (%s) failed: %s",
-                        opt_oid,
-                        col_err,
-                    )
-                    opt_results.append([])
-            name_rows, alias_rows, connector_rows = opt_results
+        with optional_snmp(client):
+            try:
+                name_rows, alias_rows, connector_rows = await client._async_walk_many(
+                    OID_ifName,
+                    OID_ifAlias,
+                    OID_ifConnectorPresent,
+                )
+            except SnmpConnectionError as err:
+                _LOGGER.debug(
+                    "Optional ifXTable batch walk (ifName/ifAlias/ifConnectorPresent) failed (%s); falling back to per-column walks",
+                    err,
+                )
+                opt_results = []
+                for opt_oid in (OID_ifName, OID_ifAlias, OID_ifConnectorPresent):
+                    try:
+                        opt_results.append(await client._async_walk(opt_oid))
+                    except SnmpConnectionError as col_err:
+                        _LOGGER.debug(
+                            "Optional ifXTable column walk (%s) failed: %s",
+                            opt_oid,
+                            col_err,
+                        )
+                        opt_results.append([])
+                name_rows, alias_rows, connector_rows = opt_results
 
         # Indexes
         for oid, val in idx_rows:
@@ -124,110 +125,111 @@ async def poll_interfaces(client: SwitchSnmpClient, dynamic_only: bool = False) 
         # VLAN (PVID) mapping via BRIDGE-MIB / Q-BRIDGE-MIB
         bridge_ifindexes: set[int] = set()
         try:
-            baseport_by_ifindex: Dict[int, int] = {}
-            for oid, val in await client._async_walk(OID_dot1dBasePortIfIndex):
-                try:
-                    base_port = int(oid.split(".")[-1])
-                except Exception:
-                    continue
-                try:
-                    if_index = int(_parse_numeric(val))
-                except Exception:
-                    continue
-                if if_index > 0 and base_port > 0:
-                    baseport_by_ifindex[if_index] = base_port
-                    bridge_ifindexes.add(if_index)
-            client.cache["ifindex_by_baseport"] = {v: k for k, v in baseport_by_ifindex.items() if v and k}
-            if baseport_by_ifindex:
-                pvid_by_baseport: Dict[int, int] = {}
-                for oid, val in await client._async_walk(OID_dot1qPvid):
+            with optional_snmp(client):
+                baseport_by_ifindex: Dict[int, int] = {}
+                for oid, val in await client._async_walk(OID_dot1dBasePortIfIndex):
                     try:
                         base_port = int(oid.split(".")[-1])
                     except Exception:
                         continue
                     try:
-                        pvid = int(_parse_numeric(val))
+                        if_index = int(_parse_numeric(val))
                     except Exception:
                         continue
-                    if pvid > 0:
-                        pvid_by_baseport[base_port] = pvid
-
-                allowed_by_baseport: Dict[int, set[int]] = {}
-                untagged_by_baseport: Dict[int, set[int]] = {}
-
-                async def _collect_vlan_portlists(oid_base: str, out: Dict[int, set[int]]) -> int:
-                    count = 0
-                    try:
-                        rows = await asyncio.wait_for(client._async_walk(oid_base), timeout=30.0)
-                    except asyncio.TimeoutError:
-                        return count
-                    for oid, val in rows:
+                    if if_index > 0 and base_port > 0:
+                        baseport_by_ifindex[if_index] = base_port
+                        bridge_ifindexes.add(if_index)
+                client.cache["ifindex_by_baseport"] = {v: k for k, v in baseport_by_ifindex.items() if v and k}
+                if baseport_by_ifindex:
+                    pvid_by_baseport: Dict[int, int] = {}
+                    for oid, val in await client._async_walk(OID_dot1qPvid):
                         try:
-                            vlan_id = int(oid.split(".")[-1])
+                            base_port = int(oid.split(".")[-1])
                         except Exception:
                             continue
-                        if vlan_id <= 0:
+                        try:
+                            pvid = int(_parse_numeric(val))
+                        except Exception:
                             continue
-                        ports = _decode_bridge_port_bitmap(val)
-                        if not ports:
-                            continue
-                        count += 1
-                        for bp in ports:
-                            out.setdefault(bp, set()).add(vlan_id)
-                    return count
+                        if pvid > 0:
+                            pvid_by_baseport[base_port] = pvid
 
-                try:
-                    await _collect_vlan_portlists(OID_dot1qVlanCurrentEgressPorts, allowed_by_baseport)
-                except Exception:
-                    pass
+                    allowed_by_baseport: Dict[int, set[int]] = {}
+                    untagged_by_baseport: Dict[int, set[int]] = {}
 
-                try:
-                    await _collect_vlan_portlists(OID_dot1qVlanCurrentUntaggedPorts, untagged_by_baseport)
-                except Exception:
-                    pass
+                    async def _collect_vlan_portlists(oid_base: str, out: Dict[int, set[int]]) -> int:
+                        count = 0
+                        try:
+                            rows = await asyncio.wait_for(client._async_walk(oid_base), timeout=30.0)
+                        except asyncio.TimeoutError:
+                            return count
+                        for oid, val in rows:
+                            try:
+                                vlan_id = int(oid.split(".")[-1])
+                            except Exception:
+                                continue
+                            if vlan_id <= 0:
+                                continue
+                            ports = _decode_bridge_port_bitmap(val)
+                            if not ports:
+                                continue
+                            count += 1
+                            for bp in ports:
+                                out.setdefault(bp, set()).add(vlan_id)
+                        return count
 
-                # Fall back to static membership when current tables are not implemented.
-                try:
-                    await _collect_vlan_portlists(OID_dot1qVlanStaticEgressPorts, allowed_by_baseport)
-                except Exception:
-                    pass
-                try:
-                    await _collect_vlan_portlists(OID_dot1qVlanStaticUntaggedPorts, untagged_by_baseport)
-                except Exception:
-                    pass
+                    try:
+                        await _collect_vlan_portlists(OID_dot1qVlanCurrentEgressPorts, allowed_by_baseport)
+                    except Exception:
+                        pass
 
-                if pvid_by_baseport:
-                    for if_index, base_port in baseport_by_ifindex.items():
-                        rec = client.cache["ifTable"].setdefault(if_index, {})
-                        pvid = pvid_by_baseport.get(base_port)
+                    try:
+                        await _collect_vlan_portlists(OID_dot1qVlanCurrentUntaggedPorts, untagged_by_baseport)
+                    except Exception:
+                        pass
 
-                        if pvid is not None:
-                            rec["vlan_id"] = pvid
-                            rec["native_vlan"] = pvid
+                    # Fall back to static membership when current tables are not implemented.
+                    try:
+                        await _collect_vlan_portlists(OID_dot1qVlanStaticEgressPorts, allowed_by_baseport)
+                    except Exception:
+                        pass
+                    try:
+                        await _collect_vlan_portlists(OID_dot1qVlanStaticUntaggedPorts, untagged_by_baseport)
+                    except Exception:
+                        pass
 
-                        allowed = sorted(allowed_by_baseport.get(base_port, set()))
-                        if allowed:
-                            rec["allowed_vlans"] = allowed
+                    if pvid_by_baseport:
+                        for if_index, base_port in baseport_by_ifindex.items():
+                            rec = client.cache["ifTable"].setdefault(if_index, {})
+                            pvid = pvid_by_baseport.get(base_port)
 
-                        untagged = sorted(untagged_by_baseport.get(base_port, set()))
-                        if untagged:
-                            rec["untagged_vlans"] = untagged
+                            if pvid is not None:
+                                rec["vlan_id"] = pvid
+                                rec["native_vlan"] = pvid
 
-                        tagged_set: set[int] = set()
-                        if allowed:
+                            allowed = sorted(allowed_by_baseport.get(base_port, set()))
+                            if allowed:
+                                rec["allowed_vlans"] = allowed
+
+                            untagged = sorted(untagged_by_baseport.get(base_port, set()))
                             if untagged:
-                                tagged_set = set(allowed) - set(untagged)
-                            elif pvid is not None:
-                                tagged_set = set(allowed) - {pvid}
-                            else:
-                                tagged_set = set(allowed)
+                                rec["untagged_vlans"] = untagged
 
-                        tagged = sorted(tagged_set)
-                        if tagged:
-                            rec["tagged_vlans"] = tagged
+                            tagged_set: set[int] = set()
+                            if allowed:
+                                if untagged:
+                                    tagged_set = set(allowed) - set(untagged)
+                                elif pvid is not None:
+                                    tagged_set = set(allowed) - {pvid}
+                                else:
+                                    tagged_set = set(allowed)
 
-                        if (len(allowed) > 1) or bool(tagged):
-                            rec["is_trunk"] = True
+                            tagged = sorted(tagged_set)
+                            if tagged:
+                                rec["tagged_vlans"] = tagged
+
+                            if (len(allowed) > 1) or bool(tagged):
+                                rec["is_trunk"] = True
 
         except Exception:
             pass
@@ -267,25 +269,30 @@ async def poll_interfaces(client: SwitchSnmpClient, dynamic_only: bool = False) 
         )
         hispeed_rows = []
     else:
+        batch_failed = False
         try:
-            admin_rows, oper_rows, speed_rows, hispeed_rows = await client._async_walk_many(
-                OID_ifAdminStatus,
-                OID_ifOperStatus,
-                OID_ifSpeed,
-                OID_ifHighSpeed,
-            )
+            with optional_snmp(client):
+                admin_rows, oper_rows, speed_rows, hispeed_rows = await client._async_walk_many(
+                    OID_ifAdminStatus,
+                    OID_ifOperStatus,
+                    OID_ifSpeed,
+                    OID_ifHighSpeed,
+                )
         except SnmpConnectionError as err:
+            batch_failed = True
             _LOGGER.debug(
                 "Dynamic interface batch walk including ifHighSpeed failed (%s); retrying core ifTable columns",
                 err,
             )
+        if batch_failed:
             admin_rows, oper_rows, speed_rows = await client._async_walk_many(
                 OID_ifAdminStatus,
                 OID_ifOperStatus,
                 OID_ifSpeed,
             )
             try:
-                hispeed_rows = await client._async_walk(OID_ifHighSpeed)
+                with optional_snmp(client):
+                    hispeed_rows = await client._async_walk(OID_ifHighSpeed)
             except SnmpConnectionError as hs_err:
                 _LOGGER.debug(
                     "Optional ifHighSpeed walk (%s) failed (%s); disabling for this session",

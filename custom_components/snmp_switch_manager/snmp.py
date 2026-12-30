@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import time
 import logging
 import os
@@ -26,7 +27,9 @@ from .features.device_info import initialize_device_info, refresh_device_info
 from .features.auth import build_auth_data
 
 from .snmp_compat import (
+    AdaptiveSnmpTimeout,
     SnmpAuthError,
+    SnmpConnectionError,
     UdpTransportTarget,
     ContextData,
     _do_get_one,
@@ -85,6 +88,7 @@ class SwitchSnmpClient:
         poe_options: Optional[Dict[str, Any]] = None,
         env_options: Optional[Dict[str, Any]] = None,
         feature_overrides: Optional[Dict[str, Any]] = None,
+        adaptive_timeout: Optional[AdaptiveSnmpTimeout] = None,
     ) -> None:
         self.hass = hass
         self.host = host
@@ -133,8 +137,15 @@ class SwitchSnmpClient:
 
         self.engine = None
         self.target = None
+        self.adaptive_timeout = (
+            adaptive_timeout if adaptive_timeout is not None else AdaptiveSnmpTimeout()
+        )
+        self._optional_depth: int = 0
         self._target_args = ((host, self.port),)
-        self._target_kwargs = dict(timeout=1.5, retries=1)
+        self._target_kwargs = dict(
+            timeout=self.adaptive_timeout.timeout,
+            retries=self.adaptive_timeout.retries,
+        )
 
         # SNMP auth/security model (v2c community or v3 USM)
         self.auth_data = self._build_auth_data(self._snmp_settings)
@@ -264,9 +275,23 @@ class SwitchSnmpClient:
     async def _ensure_engine(self) -> None:
         await ensure_engine(self)
 
+    @contextlib.contextmanager
+    def optional_snmp(self):
+        """Mark nested SNMP calls as optional so timeouts do not inflate adaptive timeout."""
+        self._optional_depth += 1
+        try:
+            yield
+        finally:
+            self._optional_depth -= 1
+
     async def _ensure_target(self) -> None:
         if self.target is None:
+            self._target_kwargs = dict(
+                timeout=self.adaptive_timeout.timeout,
+                retries=self.adaptive_timeout.retries,
+            )
             self.target = await UdpTransportTarget.create(*self._target_args, **self._target_kwargs)
+        self.adaptive_timeout.apply(self.target)
 
     # ---------- lifecycle / fetch ----------
 
@@ -290,24 +315,52 @@ class SwitchSnmpClient:
             self.engine = None
             self.target = None
 
-    async def async_initialize(self) -> None:
+    async def async_initialize(self, *, retry_on_timeout: bool = False) -> None:
         await self.hass.async_add_executor_job(self._load_database)
         await self._ensure_engine()
         await self._ensure_target()
 
         # Issue a warm-up GET to flush any remaining lazy pysnmp internal state and verify auth/connection.
         # This will propagate any SnmpAuthError directly to notify Home Assistant on invalid credentials.
-        await self._async_get_one(OID_sysDescr)
+        try:
+            await self._async_get_one(OID_sysDescr)
+        except SnmpConnectionError:
+            if not retry_on_timeout:
+                raise
+            _LOGGER.debug(
+                "Initial SNMP GET for %s timed out; retrying once with adaptive timeout=%.2fs retries=%d",
+                self.host,
+                self.adaptive_timeout.timeout,
+                self.adaptive_timeout.retries,
+            )
+            await self._async_get_one(OID_sysDescr)
 
     async def _async_get_one(self, oid: str) -> Optional[str]:
         await self._ensure_engine()
         await self._ensure_target()
-        return await _do_get_one(self.engine, self.auth_data, self.target, self.context, oid)
+        t0 = time.monotonic()
+        try:
+            res = await _do_get_one(self.engine, self.auth_data, self.target, self.context, oid)
+        except SnmpConnectionError:
+            if self._optional_depth == 0:
+                self.adaptive_timeout.record_timeout(self.target, self.host)
+            raise
+        if self._optional_depth == 0:
+            self.adaptive_timeout.record_success(time.monotonic() - t0, self.target, self.host)
+        return res
 
     async def _async_walk(self, base_oid: str) -> list[tuple[str, Any]]:
         await self._ensure_engine()
         await self._ensure_target()
-        return await _do_next_walk(self.engine, self.auth_data, self.target, self.context, base_oid)
+        try:
+            res = await _do_next_walk(self.engine, self.auth_data, self.target, self.context, base_oid)
+        except SnmpConnectionError:
+            if self._optional_depth == 0:
+                self.adaptive_timeout.record_timeout(self.target, self.host)
+            raise
+        if self._optional_depth == 0:
+            self.adaptive_timeout.record_success(None, self.target, self.host)
+        return res
 
     async def _async_walk_many(self, *base_oids: str) -> list[list[tuple[str, Any]]]:
         """Walk several columns of one table together, one GETBULK stream for all.
@@ -318,7 +371,14 @@ class SwitchSnmpClient:
         """
         await self._ensure_engine()
         await self._ensure_target()
-        got = await _do_bulk_walk(self.engine, self.auth_data, self.target, self.context, list(base_oids))
+        try:
+            got = await _do_bulk_walk(self.engine, self.auth_data, self.target, self.context, list(base_oids))
+        except SnmpConnectionError:
+            if self._optional_depth == 0:
+                self.adaptive_timeout.record_timeout(self.target, self.host)
+            raise
+        if self._optional_depth == 0:
+            self.adaptive_timeout.record_success(None, self.target, self.host)
         return [got[b] for b in base_oids]
 
 
@@ -328,7 +388,8 @@ class SwitchSnmpClient:
         await self._ensure_engine()
         await self._ensure_target()
         await poll_interfaces(self, dynamic_only=False)
-        await poll_ipv4(self)
+        with self.optional_snmp():
+            await poll_ipv4(self)
 
     async def async_refresh_dynamic(self) -> None:
         await self._ensure_engine()
@@ -344,7 +405,8 @@ class SwitchSnmpClient:
             or (now_mono - self._last_ipv4_poll) >= self._ipv4_poll_interval
         ):
             self._last_ipv4_poll = now_mono
-            await poll_ipv4(self)
+            with self.optional_snmp():
+                await poll_ipv4(self)
 
     # ---------- coordinator hook ----------
     async def async_poll(self) -> Dict[str, Any]:
@@ -376,10 +438,16 @@ class SwitchSnmpClient:
         static_known = all(k in self.cache for k in ("sysDescr", "sysName", "sysContact", "sysLocation"))
         sysdescr = sysname = sysuptime = syscontact = syslocation = None
         if poll_uptime or not static_known:
-            got = await _do_get_many(
-                self.engine, self.auth_data, self.target, self.context,
-                [OID_sysDescr, sysname_oid, uptime_oid, syscontact_oid, syslocation_oid],
-            )
+            t0 = time.monotonic()
+            try:
+                got = await _do_get_many(
+                    self.engine, self.auth_data, self.target, self.context,
+                    [OID_sysDescr, sysname_oid, uptime_oid, syscontact_oid, syslocation_oid],
+                )
+            except SnmpConnectionError:
+                self.adaptive_timeout.record_timeout(self.target, self.host)
+                raise
+            self.adaptive_timeout.record_success(time.monotonic() - t0, self.target, self.host)
             sysdescr, sysname, sysuptime = got.get(OID_sysDescr), got.get(sysname_oid), got.get(uptime_oid)
             syscontact, syslocation = got.get(syscontact_oid), got.get(syslocation_oid)
         if (not poll_uptime) and ("sysUpTime" in self.cache):
@@ -405,14 +473,17 @@ class SwitchSnmpClient:
         await self.async_refresh_dynamic()
 
         # Bandwidth counters (optional; per-device)
-        await poll_bandwidth(self)
+        with self.optional_snmp():
+            await poll_bandwidth(self)
 
         # Interface error & discard counters (optional; per-device)
-        await poll_interface_errors(self)
+        with self.optional_snmp():
+            await poll_interface_errors(self)
 
         # PoE (optional)
         try:
-            await poll_poe(self)
+            with self.optional_snmp():
+                await poll_poe(self)
         except SnmpAuthError:
             raise
         except Exception as e:
@@ -443,30 +514,31 @@ class SwitchSnmpClient:
 
             if should_poll:
                 self._env_last_poll = now_mono
-                if self._get_vendor_info().get("environment_driver") == "h3c":
-                    try:
-                        await poll_h3c_environment(self)
-                    except SnmpAuthError:
-                        raise
-                    except Exception as e:
-                        _LOGGER.debug("H3C environmental polling failed: %s", e)
-                else:
-                    vendor = self.cache.get("vendor", "Unknown")
-                    for label, fn in (
-                        ("memory", lambda: poll_memory(self, vendor)),
-                        ("cpu", lambda: poll_cpu(self, vendor)),
-                        ("power", lambda: poll_power(self, vendor)),
-                        ("fans", lambda: poll_fans(self, vendor)),
-                        ("psu", lambda: poll_psu(self, vendor)),
-                        ("temperature", lambda: poll_temperature(self, vendor)),
-                        ("entity_sensor_fallback", lambda: poll_entity_sensor_fallback(self)),
-                    ):
+                with self.optional_snmp():
+                    if self._get_vendor_info().get("environment_driver") == "h3c":
                         try:
-                            await fn()
+                            await poll_h3c_environment(self)
                         except SnmpAuthError:
                             raise
                         except Exception as e:
-                            _LOGGER.debug("Environmental %s polling failed: %s", label, e)
+                            _LOGGER.debug("H3C environmental polling failed: %s", e)
+                    else:
+                        vendor = self.cache.get("vendor", "Unknown")
+                        for label, fn in (
+                            ("memory", lambda: poll_memory(self, vendor)),
+                            ("cpu", lambda: poll_cpu(self, vendor)),
+                            ("power", lambda: poll_power(self, vendor)),
+                            ("fans", lambda: poll_fans(self, vendor)),
+                            ("psu", lambda: poll_psu(self, vendor)),
+                            ("temperature", lambda: poll_temperature(self, vendor)),
+                            ("entity_sensor_fallback", lambda: poll_entity_sensor_fallback(self)),
+                        ):
+                            try:
+                                await fn()
+                            except SnmpAuthError:
+                                raise
+                            except Exception as e:
+                                _LOGGER.debug("Environmental %s polling failed: %s", label, e)
 
 
 

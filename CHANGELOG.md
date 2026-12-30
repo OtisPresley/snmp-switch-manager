@@ -7,6 +7,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.22-beta.2] - 2026-12-30
+
+### ⚡ Improved
+- ⏱️ **Adaptive SNMP Timeout & Retry Controller (`snmp_compat.py`, `snmp.py`, `__init__.py`, `features/device_info.py`, `features/interfaces.py`)**: Replaced the fixed `1.5s × 1` timeout with a per-device AIMD + EWMA-RTT controller (`timeout ∈ [1.5s, 5.0s]`, `retries ∈ [1, 3]`) that stays fast on healthy LAN switches, scales up automatically on timeouts or high RTT, gently decays after sustained clean responses, persists across `ConfigEntryNotReady` retries, and retries once immediately during startup warmup ([Discussion #120](https://github.com/OtisPresley/snmp-switch-manager/discussions/120)). Optional MIB/feature calls are scoped with `optional_snmp()` so unsupported OID timeouts never inflate a switch's timeout.
+
+### 🐛 Fixed
+- 🧹 **SNMP Engine Cleanup on Failed Setup (`__init__.py`)**: Called `await client.async_close()` when `async_initialize()` or `async_config_entry_first_refresh()` fails so `ConfigEntryNotReady` retries do not leak `SnmpEngine` UDP sockets, and cleared persisted adaptive timeout state in `async_remove_entry()`.
+
+---
+
 ## [0.6.22-beta.1] - 2026-12-30
 
 ### 🐛 Fixed
