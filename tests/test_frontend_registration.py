@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import types
@@ -15,8 +16,8 @@ COMPONENT_DIR = (
 PKG_NAME = "custom_components.snmp_switch_manager"
 
 
-def test_async_register_frontend_uses_add_extra_js_url() -> None:
-    """Verify async_register_frontend registers static path and calls add_extra_js_url."""
+def _run_register_frontend(get_integration: AsyncMock) -> tuple[MagicMock, MagicMock, MagicMock]:
+    """Run async_register_frontend with stubbed Home Assistant modules."""
     saved: dict[str, types.ModuleType | None] = {}
 
     cc = types.ModuleType("custom_components")
@@ -42,8 +43,7 @@ def test_async_register_frontend_uses_add_extra_js_url() -> None:
     add_extra_js_url = MagicMock()
     ha_frontend.add_extra_js_url = add_extra_js_url
     ha_loader = types.ModuleType("homeassistant.loader")
-    fake_integration = types.SimpleNamespace(version="0.6.21")
-    ha_loader.async_get_integration = AsyncMock(return_value=fake_integration)
+    ha_loader.async_get_integration = get_integration
 
     overrides = {
         "custom_components": cc,
@@ -77,20 +77,7 @@ def test_async_register_frontend_uses_add_extra_js_url() -> None:
         hass.data = {}
 
         asyncio.run(frontend_mod.async_register_frontend(hass))
-
-        hass.http.async_register_static_paths.assert_awaited_once()
-        static_configs = hass.http.async_register_static_paths.await_args.args[0]
-        assert len(static_configs) == 1
-        assert (
-            static_configs[0].url_path
-            == "/snmp-switch-manager-frontend/snmp-switch-manager-card.js"
-        )
-        assert static_configs[0].cache_headers is False
-
-        add_extra_js_url.assert_called_once_with(
-            hass,
-            "/snmp-switch-manager-frontend/snmp-switch-manager-card.js?v=0.6.21",
-        )
+        return hass, add_extra_js_url, hass.http.async_register_static_paths
     finally:
         sys.modules.pop(f"{PKG_NAME}.frontend_test", None)
         for name, mod in saved.items():
@@ -98,3 +85,41 @@ def test_async_register_frontend_uses_add_extra_js_url() -> None:
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = mod
+
+
+def test_async_register_frontend_uses_add_extra_js_url() -> None:
+    """Verify async_register_frontend registers static path and calls add_extra_js_url."""
+    fake_integration = types.SimpleNamespace(version="0.6.22")
+    hass, add_extra_js_url, register_static = _run_register_frontend(
+        AsyncMock(return_value=fake_integration)
+    )
+
+    register_static.assert_awaited_once()
+    static_configs = register_static.await_args.args[0]
+    assert len(static_configs) == 1
+    assert (
+        static_configs[0].url_path
+        == "/snmp-switch-manager-frontend/snmp-switch-manager-card.js"
+    )
+    assert static_configs[0].cache_headers is False
+
+    add_extra_js_url.assert_called_once_with(
+        hass,
+        "/snmp-switch-manager-frontend/snmp-switch-manager-card.js?v=0.6.22",
+    )
+
+
+def test_async_register_frontend_falls_back_to_manifest_version() -> None:
+    """Verify async_register_frontend falls back to manifest.json via executor."""
+    manifest_version = json.loads(
+        (COMPONENT_DIR / "manifest.json").read_text(encoding="utf-8")
+    )["version"]
+    hass, add_extra_js_url, _ = _run_register_frontend(
+        AsyncMock(side_effect=RuntimeError("loader unavailable"))
+    )
+
+    assert hass.async_add_executor_job.await_count == 2
+    add_extra_js_url.assert_called_once_with(
+        hass,
+        f"/snmp-switch-manager-frontend/snmp-switch-manager-card.js?v={manifest_version}",
+    )

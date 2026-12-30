@@ -1,10 +1,12 @@
 from __future__ import annotations
 import asyncio
+import logging
 from typing import TYPE_CHECKING, Dict
 
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
+from ..snmp_compat import SnmpConnectionError
 from ..const import (
     OID_ifIndex,
     OID_ifDescr,
@@ -37,27 +39,46 @@ except ImportError:
         classify_port_type,
     )
 
+_LOGGER = logging.getLogger(__name__)
+
+
 async def poll_interfaces(client: SwitchSnmpClient, dynamic_only: bool = False) -> None:
     """Walk all interfaces and collect state."""
     if not dynamic_only:
         client.cache["ifTable"] = {}
 
-        # Walk all static interface columns in parallel.
-        (
-            idx_rows,
-            descr_rows,
-            name_rows,
-            alias_rows,
-            iftype_rows,
-            connector_rows,
-        ) = await client._async_walk_many(
+        # Walk mandatory core RFC 1213 ifTable columns together.
+        idx_rows, descr_rows, iftype_rows = await client._async_walk_many(
             OID_ifIndex,
             OID_ifDescr,
-            OID_ifName,
-            OID_ifAlias,
             OID_ifType,
-            OID_ifConnectorPresent,
         )
+
+        # Walk optional RFC 2863 ifXTable columns separately so a switch that
+        # drops or times out on one optional column cannot abort setup.
+        try:
+            name_rows, alias_rows, connector_rows = await client._async_walk_many(
+                OID_ifName,
+                OID_ifAlias,
+                OID_ifConnectorPresent,
+            )
+        except SnmpConnectionError as err:
+            _LOGGER.debug(
+                "Optional ifXTable batch walk (ifName/ifAlias/ifConnectorPresent) failed (%s); falling back to per-column walks",
+                err,
+            )
+            opt_results = []
+            for opt_oid in (OID_ifName, OID_ifAlias, OID_ifConnectorPresent):
+                try:
+                    opt_results.append(await client._async_walk(opt_oid))
+                except SnmpConnectionError as col_err:
+                    _LOGGER.debug(
+                        "Optional ifXTable column walk (%s) failed: %s",
+                        opt_oid,
+                        col_err,
+                    )
+                    opt_results.append([])
+            name_rows, alias_rows, connector_rows = opt_results
 
         # Indexes
         for oid, val in idx_rows:
@@ -236,14 +257,43 @@ async def poll_interfaces(client: SwitchSnmpClient, dynamic_only: bool = False) 
             )
             rec["is_bridge_port"] = is_bridge_port
 
-    # The every-poll part: four columns of the interface table, walked
-    # together in one GETBULK stream.
-    admin_rows, oper_rows, speed_rows, hispeed_rows = await client._async_walk_many(
-        OID_ifAdminStatus,
-        OID_ifOperStatus,
-        OID_ifSpeed,
-        OID_ifHighSpeed,
-    )
+    # The every-poll part: three core ifTable columns plus optional ifHighSpeed,
+    # walked together in one GETBULK stream when supported.
+    if getattr(client, "_ifhighspeed_unsupported", False):
+        admin_rows, oper_rows, speed_rows = await client._async_walk_many(
+            OID_ifAdminStatus,
+            OID_ifOperStatus,
+            OID_ifSpeed,
+        )
+        hispeed_rows = []
+    else:
+        try:
+            admin_rows, oper_rows, speed_rows, hispeed_rows = await client._async_walk_many(
+                OID_ifAdminStatus,
+                OID_ifOperStatus,
+                OID_ifSpeed,
+                OID_ifHighSpeed,
+            )
+        except SnmpConnectionError as err:
+            _LOGGER.debug(
+                "Dynamic interface batch walk including ifHighSpeed failed (%s); retrying core ifTable columns",
+                err,
+            )
+            admin_rows, oper_rows, speed_rows = await client._async_walk_many(
+                OID_ifAdminStatus,
+                OID_ifOperStatus,
+                OID_ifSpeed,
+            )
+            try:
+                hispeed_rows = await client._async_walk(OID_ifHighSpeed)
+            except SnmpConnectionError as hs_err:
+                _LOGGER.debug(
+                    "Optional ifHighSpeed walk (%s) failed (%s); disabling for this session",
+                    OID_ifHighSpeed,
+                    hs_err,
+                )
+                client._ifhighspeed_unsupported = True
+                hispeed_rows = []
 
     for oid, val in admin_rows:
         idx = int(oid.split(".")[-1])

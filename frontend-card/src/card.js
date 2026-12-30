@@ -5899,13 +5899,22 @@ if (elAdv?.style?.display !== "none") refreshExport();
 
 customElements.get("snmp-switch-manager-card") || customElements.define("snmp-switch-manager-card", SnmpSwitchManagerCard);
 window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "snmp-switch-manager-card",
-  name: "SNMP Switch Manager Card",
-  description: "Auto-discovers SNMP Switch Manager ports with panel/list views, safe modal toggles, and diagnostics.",
-  preview: true
-});
-console.info("%c[SNMP Switch Manager Card] %cVersion 0.6.15", "color: #41BDF5; font-weight: bold;", "color: default;");
+if (!window.customCards.some((c) => c.type === "snmp-switch-manager-card")) {
+  window.customCards.push({
+    type: "snmp-switch-manager-card",
+    name: "SNMP Switch Manager Card",
+    description: "Auto-discovers SNMP Switch Manager ports with panel/list views, safe modal toggles, and diagnostics.",
+    preview: true
+  });
+}
+const _ssmCardVersion = (() => {
+  try {
+    return new URL(import.meta.url).searchParams.get("v") || "unknown";
+  } catch {
+    return "unknown";
+  }
+})();
+console.info(`%c[SNMP Switch Manager Card] %cVersion ${_ssmCardVersion}`, "color: #41BDF5; font-weight: bold;", "color: default;");
 
 // ------------------------------------------------------------
 // Embedded GUI editor

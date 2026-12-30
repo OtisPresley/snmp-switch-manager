@@ -266,6 +266,12 @@ async def _do_next_walk_one(
                     current_oid,
                 )
                 break
+            _LOGGER.debug(
+                "SNMP GETNEXT walk failed for base %s at %s: %s",
+                base_oid,
+                current_oid,
+                err_ind,
+            )
             _raise_for(err_ind)
         if err_stat or not vbs:
             break
@@ -331,6 +337,11 @@ async def _do_bulk_walk(
             # Agent timed out or dropped GETBULK: try GETNEXT first and only remember
             # _ssm_no_bulk after fallback succeeds so unsupported-OID timeouts don't
             # permanently disable GETBULK for supported tables.
+            _LOGGER.debug(
+                "SNMP GETBULK failed for %s (%s); falling back to GETNEXT",
+                ", ".join(live),
+                err_ind,
+            )
             for b in live:
                 out[b].extend(await _do_next_walk_one(engine, community, target, context, b, cursor[b]))
             _remember(engine, "_ssm_no_bulk", True)

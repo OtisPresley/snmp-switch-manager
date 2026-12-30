@@ -127,6 +127,7 @@ class SwitchSnmpClient:
         self._env_last_poll: float = 0.0
         self._bw_last_poll = None  # monotonic timestamp of last bandwidth counter poll
         self._bw_use_hc: Optional[bool] = None
+        self._ifhighspeed_unsupported: bool = False
         self._bw_last: Dict[int, Dict[str, Any]] = {}
 
         self.engine = None

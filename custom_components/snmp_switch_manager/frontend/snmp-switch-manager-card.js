@@ -6122,7 +6122,14 @@ if (!window.customCards.some((c) => c.type === "snmp-switch-manager-card")) {
     preview: true
   });
 }
-console.info("%c[SNMP Switch Manager Card] %cVersion 0.6.21", "color: #41BDF5; font-weight: bold;", "color: default;");
+const _ssmCardVersion = (() => {
+  try {
+    return new URL(import.meta.url).searchParams.get("v") || "unknown";
+  } catch {
+    return "unknown";
+  }
+})();
+console.info(`%c[SNMP Switch Manager Card] %cVersion ${_ssmCardVersion}`, "color: #41BDF5; font-weight: bold;", "color: default;");
 
 // ------------------------------------------------------------
 // Embedded GUI editor
