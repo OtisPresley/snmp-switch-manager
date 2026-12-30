@@ -80,7 +80,7 @@ async def poll_bandwidth(client: "SwitchSnmpClient") -> None:
                 idx_i = int(idx)
             except Exception:
                 continue
-            raw_name = str(row.get("name") or "").strip()
+            raw_name = str(row.get("name") or row.get("display_name") or row.get("descr") or "").strip()
             if not raw_name:
                 continue
             nl = raw_name.lower()

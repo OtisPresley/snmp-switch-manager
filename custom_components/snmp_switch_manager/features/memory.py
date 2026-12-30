@@ -1,11 +1,13 @@
 """Memory usage polling."""
 from __future__ import annotations
+import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
 from ..helpers import _parse_numeric
+from ..snmp_compat import SnmpConnectionError
 from ..const import (
     OID_hrStorageType,
     OID_hrStorageAllocationUnits,
@@ -13,6 +15,8 @@ from ..const import (
     OID_hrStorageUsed,
     OID_hrStorageRam,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _walk_to_int_map(rows, filter_set: set[int] | None = None) -> dict[int, int]:
@@ -41,13 +45,16 @@ async def poll_memory(client: "SwitchSnmpClient", vendor: str) -> None:
         if item.get("type", "free_total") == "percentage":
             oid = item.get("oid")
             pct_val = None
-            if item.get("method") == "get":
-                pct_val = await client._async_get_one(oid)
-            elif item.get("method") == "walk":
-                rows = await client._async_walk(oid)
-                vals = [float(v) for _, v in rows if _parse_numeric(v) is not None]
-                if vals:
-                    pct_val = sum(vals) / len(vals)
+            try:
+                if item.get("method") == "get":
+                    pct_val = await client._async_get_one(oid)
+                elif item.get("method") == "walk":
+                    rows = await client._async_walk(oid)
+                    vals = [float(v) for _, v in rows if _parse_numeric(v) is not None]
+                    if vals:
+                        pct_val = sum(vals) / len(vals)
+            except SnmpConnectionError as err:
+                _LOGGER.debug("Optional memory OID (%s) failed: %s", oid, err)
             
             if pct_val is not None:
                 try:
@@ -58,9 +65,17 @@ async def poll_memory(client: "SwitchSnmpClient", vendor: str) -> None:
                 except Exception:
                     pass
         elif item.get("type", "free_total") == "free_total" and item.get("method") == "get":
-            mem_free_val = await client._async_get_one(item.get("oid_free"))
-            mem_total_val = await client._async_get_one(item.get("oid_total"))
-            scale = float(item.get("scale", 1.0))
+            try:
+                mem_free_val = await client._async_get_one(item.get("oid_free"))
+                mem_total_val = await client._async_get_one(item.get("oid_total"))
+                scale = float(item.get("scale", 1.0))
+            except SnmpConnectionError as err:
+                _LOGGER.debug(
+                    "Optional memory OIDs (%s, %s) failed: %s",
+                    item.get("oid_free"),
+                    item.get("oid_total"),
+                    err,
+                )
 
     def _to_kb(raw) -> int | None:
         n = _parse_numeric(raw)

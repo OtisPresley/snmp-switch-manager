@@ -26,6 +26,7 @@ from .features.device_info import initialize_device_info, refresh_device_info
 from .features.auth import build_auth_data
 
 from .snmp_compat import (
+    SnmpAuthError,
     UdpTransportTarget,
     ContextData,
     _do_get_one,
@@ -412,6 +413,8 @@ class SwitchSnmpClient:
         # PoE (optional)
         try:
             await poll_poe(self)
+        except SnmpAuthError:
+            raise
         except Exception as e:
             _LOGGER.debug("PoE polling failed: %s", e)
 
@@ -440,34 +443,30 @@ class SwitchSnmpClient:
 
             if should_poll:
                 self._env_last_poll = now_mono
-                try:
-                    if self._get_vendor_info().get("environment_driver") == "h3c":
+                if self._get_vendor_info().get("environment_driver") == "h3c":
+                    try:
                         await poll_h3c_environment(self)
-                    else:
-                        vendor = self.cache.get("vendor", "Unknown")
-
-                        # Memory
-                        await poll_memory(self, vendor)
-
-                        # CPU
-                        await poll_cpu(self, vendor)
-
-                        # Power
-                        await poll_power(self, vendor)
-
-                        # Fans
-                        await poll_fans(self, vendor)
-
-                        # PSU
-                        await poll_psu(self, vendor)
-
-                        # Temperature
-                        await poll_temperature(self, vendor)
-
-                        # Fallback
-                        await poll_entity_sensor_fallback(self)
-                except Exception as e:
-                    _LOGGER.debug("Environmental features polling failed: %s", e)
+                    except SnmpAuthError:
+                        raise
+                    except Exception as e:
+                        _LOGGER.debug("H3C environmental polling failed: %s", e)
+                else:
+                    vendor = self.cache.get("vendor", "Unknown")
+                    for label, fn in (
+                        ("memory", lambda: poll_memory(self, vendor)),
+                        ("cpu", lambda: poll_cpu(self, vendor)),
+                        ("power", lambda: poll_power(self, vendor)),
+                        ("fans", lambda: poll_fans(self, vendor)),
+                        ("psu", lambda: poll_psu(self, vendor)),
+                        ("temperature", lambda: poll_temperature(self, vendor)),
+                        ("entity_sensor_fallback", lambda: poll_entity_sensor_fallback(self)),
+                    ):
+                        try:
+                            await fn()
+                        except SnmpAuthError:
+                            raise
+                        except Exception as e:
+                            _LOGGER.debug("Environmental %s polling failed: %s", label, e)
 
 
 

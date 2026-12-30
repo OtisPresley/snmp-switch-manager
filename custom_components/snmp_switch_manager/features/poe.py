@@ -1,7 +1,6 @@
 """PoE budget and per-port power polling."""
 from __future__ import annotations
 from typing import TYPE_CHECKING, Dict
-import asyncio
 import time
 import logging
 import math
@@ -21,6 +20,7 @@ from ..const import (
     OID_pethPsePortPowerPriority,
 )
 from ..helpers import _parse_numeric
+from ..snmp_compat import SnmpConnectionError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -94,54 +94,53 @@ async def poll_poe(client: "SwitchSnmpClient") -> None:
         elif "oid_port_power" in item and "oid_budget" not in item and vendor in vendors:
             dell_item = item
 
-    tasks = []
+    async def _safe_fetch(coro, label: str, default):
+        try:
+            return await coro
+        except SnmpConnectionError as err:
+            _LOGGER.debug("Optional PoE %s failed: %s", label, err)
+            return default
+
+    budget_rows = []
+    used_rows = []
+    dell_poe_rows = []
+    std_poe_rows = []
+    admin_rows = []
+    priority_rows = []
+
     if poe_enabled:
         oid_budget = (standard_item or {}).get("oid_budget") or OID_pethMainPsePower
         oid_used = (standard_item or {}).get("oid_used") or OID_pethMainPseConsumedPower
         oid_std_port = (standard_item or {}).get("oid_port_power") or OID_pethPsePortActualPower
         oid_dell_port = (dell_item or {}).get("oid_port_power") if dell_item else None
-        
+
         method_total = (standard_item or {}).get("method", "walk")
         if method_total == "get":
-            tasks.append(client._async_get_one(oid_budget))
-            tasks.append(client._async_get_one(oid_used))
+            raw_budget = await _safe_fetch(client._async_get_one(oid_budget), f"budget get ({oid_budget})", None)
+            raw_used = await _safe_fetch(client._async_get_one(oid_used), f"used get ({oid_used})", None)
+            budget_rows = [(oid_budget, raw_budget)] if raw_budget is not None else []
+            used_rows = [(oid_used, raw_used)] if raw_used is not None else []
         else:
-            tasks.append(client._async_walk(oid_budget))
-            tasks.append(client._async_walk(oid_used))
-            
-        tasks.append(client._async_walk(oid_dell_port) if oid_dell_port else asyncio.sleep(0, result=[]))
-        tasks.append(client._async_walk(oid_std_port))
-    else:
-        tasks.extend([asyncio.sleep(0, result=[]), asyncio.sleep(0, result=[]), asyncio.sleep(0, result=[]), asyncio.sleep(0, result=[])])
+            budget_rows = await _safe_fetch(client._async_walk(oid_budget), f"budget walk ({oid_budget})", [])
+            used_rows = await _safe_fetch(client._async_walk(oid_used), f"used walk ({oid_used})", [])
+
+        if oid_dell_port:
+            dell_poe_rows = await _safe_fetch(
+                client._async_walk(oid_dell_port), f"vendor port power walk ({oid_dell_port})", []
+            )
+        std_poe_rows = await _safe_fetch(
+            client._async_walk(oid_std_port), f"port power walk ({oid_std_port})", []
+        )
 
     if poe_control_loops:
         oid_port_admin = (standard_item or {}).get("oid_port_admin") or OID_pethPsePortAdminEnable
         oid_port_priority = (standard_item or {}).get("oid_port_priority") or OID_pethPsePortPowerPriority
-        tasks.append(client._async_walk(oid_port_admin))
-        tasks.append(client._async_walk(oid_port_priority))
-    else:
-        tasks.extend([asyncio.sleep(0, result=[]), asyncio.sleep(0, result=[])])
-
-    # Execute PoE requests sequentially.
-    results = []
-    try:
-        for task in tasks:
-            results.append(await task)
-    finally:
-        for task in tasks:
-            task.close()
-
-    if poe_enabled and method_total == "get":
-        budget_rows = [(oid_budget, results[0])] if results[0] is not None else []
-        used_rows = [(oid_used, results[1])] if results[1] is not None else []
-    else:
-        budget_rows = results[0]
-        used_rows = results[1]
-        
-    dell_poe_rows = results[2]
-    std_poe_rows = results[3]
-    admin_rows = results[4] if len(results) > 4 else []
-    priority_rows = results[5] if len(results) > 5 else []
+        admin_rows = await _safe_fetch(
+            client._async_walk(oid_port_admin), f"port admin walk ({oid_port_admin})", []
+        )
+        priority_rows = await _safe_fetch(
+            client._async_walk(oid_port_priority), f"port priority walk ({oid_port_priority})", []
+        )
 
     # PoE totals (POWER-ETHERNET-MIB)
     try:

@@ -1,11 +1,15 @@
 """Temperature polling."""
 from __future__ import annotations
+import logging
 from typing import TYPE_CHECKING, Optional, Any
 
 if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
 from ..helpers import _parse_numeric, decode_label
+from ..snmp_compat import SnmpAuthError, SnmpConnectionError
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _parse_temperature(
@@ -44,7 +48,12 @@ async def poll_temperature(client: "SwitchSnmpClient", vendor: str) -> None:
             max_temp = float(item.get("max_temp", 100.0))
 
             if item.get("method") == "walk" and oid:
-                for o, val in await client._async_walk(oid):
+                try:
+                    temp_rows = await client._async_walk(oid)
+                except SnmpConnectionError as err:
+                    _LOGGER.debug("Optional temperature OID walk (%s) failed: %s", oid, err)
+                    temp_rows = []
+                for o, val in temp_rows:
                     try:
                         idx = int(str(o).split(".")[-1])
                     except Exception:
@@ -55,7 +64,16 @@ async def poll_temperature(client: "SwitchSnmpClient", vendor: str) -> None:
 
                 if "oid_label" in item:
                     temp_labels: dict[int, str] = {}
-                    for lo, lval in await client._async_walk(item["oid_label"]):
+                    try:
+                        label_rows = await client._async_walk(item["oid_label"])
+                    except SnmpConnectionError as err:
+                        _LOGGER.debug(
+                            "Optional temperature label walk (%s) failed: %s",
+                            item["oid_label"],
+                            err,
+                        )
+                        label_rows = []
+                    for lo, lval in label_rows:
                         try:
                             lidx = int(str(lo).split(".")[-1])
                         except Exception:
@@ -68,12 +86,24 @@ async def poll_temperature(client: "SwitchSnmpClient", vendor: str) -> None:
 
             elif item.get("method") == "get":
                 if oid:
-                    raw = await client._async_get_one(oid)
+                    try:
+                        raw = await client._async_get_one(oid)
+                    except SnmpConnectionError as err:
+                        _LOGGER.debug("Optional temperature OID get (%s) failed: %s", oid, err)
+                        raw = None
                     parsed_temp = _parse_temperature(raw, scale, invalid_values, min_temp, max_temp)
                     if parsed_temp is not None:
                         unit_temp_c = parsed_temp
                 if "oid_state" in item:
-                    raw_s = await client._async_get_one(item["oid_state"])
+                    try:
+                        raw_s = await client._async_get_one(item["oid_state"])
+                    except SnmpConnectionError as err:
+                        _LOGGER.debug(
+                            "Optional temperature state OID get (%s) failed: %s",
+                            item["oid_state"],
+                            err,
+                        )
+                        raw_s = None
                     n = _parse_numeric(raw_s)
                     if n is not None:
                         unit_temp_state = int(n)
@@ -82,6 +112,8 @@ async def poll_temperature(client: "SwitchSnmpClient", vendor: str) -> None:
         client.cache["env_unit_temp_c"] = unit_temp_c
         client.cache["env_unit_temp_state"] = unit_temp_state
 
+    except SnmpAuthError:
+        raise
     except Exception:
         client.cache["env_temps_c"] = None
         client.cache["env_unit_temp_c"] = None

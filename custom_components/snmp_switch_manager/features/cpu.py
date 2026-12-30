@@ -1,5 +1,6 @@
 """CPU usage polling."""
 from __future__ import annotations
+import logging
 import re
 from typing import TYPE_CHECKING, Optional
 
@@ -7,7 +8,10 @@ if TYPE_CHECKING:
     from ..snmp import SwitchSnmpClient
 
 from ..helpers import _parse_numeric
+from ..snmp_compat import SnmpConnectionError
 from ..const import OID_hrProcessorLoad
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _parse_cpu_string(cpu_val) -> tuple[Optional[float], Optional[float], Optional[float]]:
@@ -40,13 +44,16 @@ async def poll_cpu(client: "SwitchSnmpClient", vendor: str) -> None:
 
     for item in cpu_items:
         oid = item.get("oid")
-        if item.get("method") == "get":
-            cpu_val = await client._async_get_one(oid)
-        elif item.get("method") == "walk":
-            rows = await client._async_walk(oid)
-            vals = [float(v) for _, v in rows if _parse_numeric(v) is not None]
-            if vals:
-                cpu_val = sum(vals) / len(vals)
+        try:
+            if item.get("method") == "get":
+                cpu_val = await client._async_get_one(oid)
+            elif item.get("method") == "walk":
+                rows = await client._async_walk(oid)
+                vals = [float(v) for _, v in rows if _parse_numeric(v) is not None]
+                if vals:
+                    cpu_val = sum(vals) / len(vals)
+        except SnmpConnectionError as err:
+            _LOGGER.debug("Optional CPU OID (%s) failed: %s", oid, err)
 
     v5s, v60s, v300s = _parse_cpu_string(cpu_val)
     client.cache["env_cpu_raw"] = str(cpu_val) if cpu_val is not None else None
