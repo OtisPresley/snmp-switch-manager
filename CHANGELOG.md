@@ -7,24 +7,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.6.22-beta.2] - 2026-12-30
-
-### ⚡ Improved
-- ⏱️ **Adaptive SNMP Timeout & Retry Controller (`snmp_compat.py`, `snmp.py`, `__init__.py`, `features/device_info.py`, `features/interfaces.py`)**: Replaced the fixed `1.5s × 1` timeout with a per-device AIMD + EWMA-RTT controller (`timeout ∈ [1.5s, 5.0s]`, `retries ∈ [1, 3]`) that stays fast on healthy LAN switches, scales up automatically on timeouts or high RTT, gently decays after sustained clean responses, persists across `ConfigEntryNotReady` retries, and retries once immediately during startup warmup ([Discussion #120](https://github.com/OtisPresley/snmp-switch-manager/discussions/120)). Optional MIB/feature calls are scoped with `optional_snmp()` so unsupported OID timeouts never inflate a switch's timeout.
-
-### 🐛 Fixed
-- 🧹 **SNMP Engine Cleanup on Failed Setup (`__init__.py`)**: Called `await client.async_close()` when `async_initialize()` or `async_config_entry_first_refresh()` fails so `ConfigEntryNotReady` retries do not leak `SnmpEngine` UDP sockets, and cleared persisted adaptive timeout state in `async_remove_entry()`.
-
----
-
-## [0.6.22-beta.1] - 2026-12-30
+## [0.6.22] - 2026-12-30
 
 ### 🐛 Fixed
 - 🛡️ **Optional `ifXTable` Walk Timeout Isolation (`features/interfaces.py`, `snmp.py`)**: Separated mandatory RFC 1213 `ifTable` columns (`ifIndex`, `ifDescr`, `ifType`, `ifAdminStatus`, `ifOperStatus`, `ifSpeed`) from optional RFC 2863 `ifXTable` columns (`ifName`, `ifAlias`, `ifConnectorPresent`, `ifHighSpeed`) during `poll_interfaces()`. Optional static columns now fall back to individual per-column walks on `SnmpConnectionError` (while propagating `SnmpAuthError`), and a failing `ifHighSpeed` walk falls back to core `ifTable` and disables `ifHighSpeed` for the rest of the session ([Discussion #120](https://github.com/OtisPresley/snmp-switch-manager/discussions/120)).
 - 🧩 **Bandwidth & Interface Error Interface Fallback (`features/bandwidth.py`, `features/interface_errors.py`)**: Fell back to `display_name` and `descr` when `ifName` (`name`) is absent so ports remain selectable on switches without `ifXTable`.
 - 🔌 **Per-OID PoE & Per-Feature Environmental Resilience (`features/poe.py`, `features/cpu.py`, `features/memory.py`, `features/power.py`, `features/temperature.py`, `snmp.py`)**: Isolated PoE walks per OID, guarded vendor CPU/memory/power/temperature OIDs (including optional temperature `oid_label` walks) so timeouts preserve collected data or fall through to `HOST-RESOURCES-MIB`, and isolated each environmental poller in `async_poll()` while keeping `SnmpAuthError` propagation intact.
+- 🧹 **SNMP Engine Cleanup on Failed Setup (`__init__.py`)**: Called `await client.async_close()` when `async_initialize()` or `async_config_entry_first_refresh()` fails so `ConfigEntryNotReady` retries do not leak `SnmpEngine` UDP sockets, and cleared persisted adaptive timeout state in `async_remove_entry()`.
 
 ### ⚡ Improved
+- ⏱️ **Adaptive SNMP Timeout & Retry Controller (`snmp_compat.py`, `snmp.py`, `__init__.py`, `features/device_info.py`, `features/interfaces.py`)**: Replaced the fixed `1.5s × 1` timeout with a per-device AIMD + EWMA-RTT controller (`timeout ∈ [1.5s, 5.0s]`, `retries ∈ [1, 3]`) that stays fast on healthy LAN switches, scales up automatically on timeouts or high RTT, gently decays after sustained clean responses, persists across `ConfigEntryNotReady` retries, and retries once immediately during startup warmup ([Discussion #120](https://github.com/OtisPresley/snmp-switch-manager/discussions/120)). Optional MIB/feature calls are scoped with `optional_snmp()` so unsupported OID timeouts never inflate a switch's timeout.
 - 🪵 **Per-OID Timeout Debug Logging (`snmp_compat.py`)**: Logged the failing `base_oid` / `current_oid` at `DEBUG` level before raising `SnmpConnectionError` on `GETNEXT` timeouts and when falling back from `GETBULK` to `GETNEXT`.
 - 🏷️ **Single-Source Dynamic Card Versioning (`frontend.py`, `frontend/snmp-switch-manager-card.js`, `frontend-card/src/card.js`)**: Replaced hardcoded version strings with an executor-backed `manifest.json` fallback in `frontend.py` and `import.meta.url` `?v=` parsing in the card bundle (also syncing the `window.customCards` duplicate guard into `frontend-card/src/card.js`).
 
