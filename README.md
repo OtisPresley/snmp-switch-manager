@@ -46,7 +46,9 @@ SNMP Switch Manager discovers and monitors SNMP-enabled managed switches and net
 
 ---
 
-<img alt="image" src="https://github.com/user-attachments/assets/311582d4-f186-4efe-9d5c-28a84878ee4d" />
+<p align="center">
+  <img width="850" alt="SNMP Switch Manager overview" src="https://github.com/user-attachments/assets/311582d4-f186-4efe-9d5c-28a84878ee4d" />
+</p>
 
 ---
 
