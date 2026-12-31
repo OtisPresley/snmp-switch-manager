@@ -305,10 +305,15 @@ class SwitchSnmpClient:
             return
         try:
             # pysnmp 7.x (v3arch asyncio): close the transport dispatcher.
-            dispatcher = getattr(self.engine, "transportDispatcher", None)
+            dispatcher = getattr(self.engine, "transport_dispatcher", None) or getattr(
+                self.engine, "transportDispatcher", None
+            )
             if dispatcher is not None:
-                if hasattr(dispatcher, "closeDispatcher"):
-                    dispatcher.closeDispatcher()
+                close_fn = getattr(dispatcher, "close_dispatcher", None) or getattr(
+                    dispatcher, "closeDispatcher", None
+                )
+                if callable(close_fn):
+                    close_fn()
         except Exception:
             pass
         finally:

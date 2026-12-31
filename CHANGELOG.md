@@ -7,6 +7,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-31
+
+### 🐛 Fixed
+- 🧹 **PySNMP 7.x Transport Dispatcher Cleanup (`snmp.py`)**: Preferred `pysnmp` 7.x snake_case `engine.transport_dispatcher` and `dispatcher.close_dispatcher()` in `SwitchSnmpClient.async_close()`, falling back to legacy camelCase aliases (`transportDispatcher` / `closeDispatcher`) for clean UDP socket teardown without deprecation warnings.
+
+### ⚡ Improved
+- 🔇 **Scoped PySNMP AES-CFB Deprecation Filter (`snmp_compat.py`)**: Added a narrow `warnings.filterwarnings` rule scoped to `pysnmp.proto.secmod.*` to silence noisy upstream `cryptography` 50.x AES-CFB deprecation warnings in Home Assistant logs.
+
+---
+
 ## [0.6.22] - 2026-12-30
 
 ### 🐛 Fixed

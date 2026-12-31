@@ -1,6 +1,15 @@
 # ruff: noqa: F401, E402
 """Compatibility layer for PySNMP to ensure forward compatibility with PySNMP 7+ and legacy versions."""
 
+import warnings
+
+# Silence upstream pysnmp 7.x / cryptography 50.x AES-CFB deprecation noise
+warnings.filterwarnings(
+    "ignore",
+    message=r".*CFB.*",
+    module=r"pysnmp\.proto\.secmod\..*",
+)
+
 # Prefer new API (PySNMP >= 7, v3arch asyncio)
 try:
     from pysnmp.hlapi.v3arch.asyncio import (
